@@ -1,13 +1,12 @@
-import React from 'react'
-import { Navigate, Outlet, useLocation } from 'react-router-dom'
-import { useAuth } from '../../hooks/useAuth'
-import { Loading } from '../ui/Loading'
+import React from "react";
+import { Navigate, useLocation } from "react-router-dom";
+import { isLoggedIn } from "../../lib/auth";
 
-const RequireAuth: React.FC = () => {
-  const { user, loading } = useAuth()
-  const loc = useLocation()
-  if (loading) return <Loading/>
-  if (!user) return <Navigate to="/login" replace state={{ from: loc }} />
-  return <Outlet/>
+export default function RequireAuth({ children }: { children: React.ReactNode }) {
+  const loc = useLocation();
+  if (!isLoggedIn()) {
+    const next = encodeURIComponent(loc.pathname + loc.search);
+    return <Navigate to={`/auth/login?next=${next}`} replace />;
+  }
+  return <>{children}</>;
 }
-export default RequireAuth

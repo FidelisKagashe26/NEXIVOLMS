@@ -1,28 +1,74 @@
-import React from 'react'
-import { useParams, useNavigate } from 'react-router-dom'
-import { useQuery, useMutation } from '@tanstack/react-query'
-import { getTenant, updateTenant } from '../api'
-import TenantForm from '../components/TenantForm'
-import type { TenantCreate } from '../types'
+import React, { useEffect, useState } from "react";
+import TenantForm from "../components/TenantForm";
+import { getTenant, updateTenant } from "../api";
+import type { Tenant } from "../types";
+import { useNavigate, useParams } from "react-router-dom";
 
-const EditTenant: React.FC = () => {
-  const { id } = useParams<{ id: string }>()
-  const nav = useNavigate()
-  const { data, isLoading } = useQuery({ queryKey: ['tenant', id], queryFn: ()=> getTenant(id!) })
-  const mut = useMutation({
-    mutationFn: (payload: TenantCreate) => updateTenant(id!, payload),
-    onSuccess: () => nav('/tenants', { replace: true })
-  })
-  if (isLoading || !data) return <div>Loading…</div>
-  const initial: TenantCreate = {
-    name: data.name, code: data.code,
-    primary_color: data.primary_color, secondary_color: data.secondary_color, sender_id: data.sender_id
+function extractErrorMessage(err: unknown, fallback = "Failed to load"): string {
+  if (typeof err === "object" && err !== null && "response" in err) {
+    const resp = (err as { response?: { data?: unknown } }).response;
+    const data = resp?.data as { detail?: string; non_field_errors?: string[] } | undefined;
+    if (data?.detail) return data.detail;
+    if (data?.non_field_errors?.length) return data.non_field_errors.join(", ");
   }
-  return (
-    <div className="card card-p">
-      <h1 className="text-xl font-semibold mb-4">Edit Tenant</h1>
-      <TenantForm initial={initial} onSubmit={(v)=>mut.mutate(v)} submitting={mut.isPending}/>
-    </div>
-  )
+  if (err instanceof Error) return err.message;
+  if (typeof err === "string") return err;
+  return fallback;
 }
-export default EditTenant
+
+export default function EditTenant() {
+  const { id = "" } = useParams();
+  const nav = useNavigate();
+
+  const [initial, setInitial] = useState<Tenant | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      setLoading(true);
+      setErr(null);
+      try {
+        const data = await getTenant(id);
+        if (alive) setInitial(data);
+      } catch (e: unknown) {
+        if (alive) setErr(extractErrorMessage(e));
+      } finally {
+        if (alive) setLoading(false);
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [id]);
+
+  async function handleSubmit(payload: Partial<Tenant>) {
+    setSaving(true);
+    setErr(null);
+    try {
+      await updateTenant(id, payload);
+      nav("..", { replace: true });
+    } catch (e: unknown) {
+      setErr(extractErrorMessage(e, "Failed to update tenant"));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  // wrapper to satisfy unknown TenantForm signature without using `any`
+  const onSubmit: (values: unknown) => Promise<void> = async (values) =>
+    handleSubmit(values as Partial<Tenant>);
+
+  if (loading) return <div>Loading…</div>;
+  if (err) return <div className="text-red-600 text-sm">{err}</div>;
+  if (!initial) return <div>Not found</div>;
+
+  return (
+    <div className="space-y-4">
+      <h1 className="text-xl font-semibold">Edit Tenant</h1>
+      <TenantForm initial={initial} onSubmit={onSubmit} loading={saving} />
+    </div>
+  );
+}

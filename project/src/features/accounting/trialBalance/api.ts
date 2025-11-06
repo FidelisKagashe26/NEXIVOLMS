@@ -1,21 +1,7 @@
-import { api } from '../../../lib/axios'
-import type { GLAccountDTO } from '../accounts/types'
+import { qs } from '../../../api/http';
+import api from '../../../lib/axios';
 
-export interface TrialRow {
-  account: GLAccountDTO
-  debit: string
-  credit: string
-  balance: string
-}
-export interface TrialBalanceDTO {
-  as_of: string
-  rows: TrialRow[]
-  totals: { debit: string; credit: string; balance: string }
-}
-
-const BASE = '/api/v1/trial-balance/'
-
-export async function fetchTrialBalance(params: { as_of?: string } = {}): Promise<TrialBalanceDTO> {
-  const { data } = await api.get<TrialBalanceDTO>(BASE, { params })
-  return data
+export async function getTrialBalance(params: { as_of?: string } = {}) {
+  const res = await api.get('/api/v1/accounting/trial-balance' + qs(params));
+  return res.data;
 }

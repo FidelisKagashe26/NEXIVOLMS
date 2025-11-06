@@ -1,19 +1,18 @@
-import type { BaseEntity } from '../../types/common'
+// src/features/tenants/types.ts
+export type Tenant = {
+  id: string;
+  name: string;
+  code: string;
+  primary_color?: string;
+  secondary_color?: string;
+  sender_id?: string | null;
+  created_at?: string;
+  updated_at?: string;
+};
 
-export interface TenantDTO extends BaseEntity {
-  name: string
-  code: string
-  primary_color?: string
-  secondary_color?: string
-  sender_id?: string
-}
-
-export interface TenantCreate {
-  name: string
-  code: string
-  primary_color?: string
-  secondary_color?: string
-  sender_id?: string
-}
-
-export type TenantUpdate = Partial<TenantCreate>
+export type PaginatedTenantList = {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: Tenant[];
+};

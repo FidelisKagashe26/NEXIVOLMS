@@ -1,27 +1,18 @@
-import React, { createContext, useCallback, useMemo, useState } from 'react'
-import { LS_TENANT } from '../lib/constants'
-import type { UUID } from '../types/common'
+import React, { createContext, useContext, useMemo, useState } from 'react';
 
-interface TenantContextValue {
-  tenantId: UUID | null
-  setTenant(id: UUID | null): void
+type Tenant = { id: string; name?: string } | null;
+type Ctx = { tenant: Tenant; setTenant: (t: Tenant) => void };
+
+const TenantContext = createContext<Ctx | null>(null);
+
+export function useTenant() {
+  const ctx = useContext(TenantContext);
+  if (!ctx) throw new Error('TenantContext missing');
+  return ctx;
 }
 
-export const TenantContext = createContext<TenantContextValue>({
-  tenantId: null,
-  setTenant() { /* noop */ },
-})
-
-export const TenantProvider: React.FC<React.PropsWithChildren> = ({ children }) => {
-  const [tenantId, setTenantId] = useState<UUID | null>(localStorage.getItem(LS_TENANT) as UUID | null)
-
-  const setTenant = useCallback((id: UUID | null) => {
-    setTenantId(id)
-    if (id) localStorage.setItem(LS_TENANT, id)
-    else localStorage.removeItem(LS_TENANT)
-  }, [])
-
-  const value = useMemo(() => ({ tenantId, setTenant }), [tenantId, setTenant])
-
-  return <TenantContext.Provider value={value}>{children}</TenantContext.Provider>
+export default function TenantProvider({ children }: { children: React.ReactNode }) {
+  const [tenant, setTenant] = useState<Tenant>(null);
+  const value = useMemo(() => ({ tenant, setTenant }), [tenant]);
+  return <TenantContext.Provider value={value}>{children}</TenantContext.Provider>;
 }

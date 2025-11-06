@@ -1,13 +1,24 @@
-import type { BaseEntity } from '../../types/common'
+export type UsersPermissionBrief = {
+  id: number;
+  app_label: string;
+  model: string;
+  codename: string;
+  name: string;
+};
 
-export interface RoleDTO extends BaseEntity {
-  name: string
-  permissions: string[]
-}
+export type Role = {
+  id: string;
+  tenant?: string | null;
+  name: string;
+  permissions: string[];
+  dj_permissions?: UsersPermissionBrief[];
+  created_at?: string;
+  updated_at?: string;
+};
 
-export interface RoleCreate {
-  name: string
-  permissions: string[]
-}
-
-export type RoleUpdate = Partial<RoleCreate>
+export type PaginatedRoleList = {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: Role[];
+};

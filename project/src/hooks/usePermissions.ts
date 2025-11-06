@@ -1,11 +1,22 @@
-import { useAuth } from './useAuth'
-import type { Permission } from '../types/permissions'
+import { useEffect, useState } from "react";
+import { meStore } from "@/lib/auth";
+import { getUserEffectivePerms } from "@/services/users";
 
 export function usePermissions() {
-  const { user, hasAll, hasAny } = useAuth()
-  return {
-    user,
-    hasAll: (perms: Permission[]) => hasAll(perms),
-    hasAny: (perms: Permission[]) => hasAny(perms),
-  }
+  const me = meStore.get();
+  const [perms, setPerms] = useState<string[]>([]);
+
+  useEffect(() => {
+    let mounted = true;
+    async function run() {
+      if (!me) { setPerms([]); return; }
+      const list = await getUserEffectivePerms(me.id);
+      if (mounted) setPerms(list);
+    }
+    run();
+    return () => { mounted = false; };
+  }, [me?.id]);
+
+  const has = (p: string) => perms.includes(p);
+  return { perms, has };
 }

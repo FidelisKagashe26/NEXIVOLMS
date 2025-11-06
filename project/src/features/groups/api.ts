@@ -1,24 +1,22 @@
-import { api } from '../../lib/axios'
-import type { GroupDTO, GroupCreate, GroupUpdate, GroupPage } from './types'
+import { qs } from '../../api/http';
+import api from '../../lib/axios';
 
-const BASE = '/api/v1/groups/'
-
-export async function listGroups(params: { page?: number; page_size?: number; search?: string } = {}): Promise<GroupPage> {
-  const { data } = await api.get<GroupPage>(BASE, { params })
-  return data
+export async function listGroups(params: any = {}) {
+  const res = await api.get('/api/v1/groups/' + qs(params));
+  return res.data;
 }
-export async function getGroup(id: string): Promise<GroupDTO> {
-  const { data } = await api.get<GroupDTO>(\`\${BASE}\${id}/\`)
-  return data
+export async function getGroup(id: string) {
+  const res = await api.get(`/api/v1/groups/${id}/`);
+  return res.data;
 }
-export async function createGroup(payload: GroupCreate): Promise<GroupDTO> {
-  const { data } = await api.post<GroupDTO>(BASE, payload)
-  return data
+export async function createGroup(body: any) {
+  const res = await api.post(`/api/v1/groups/`, body);
+  return res.data;
 }
-export async function updateGroup(id: string, payload: GroupUpdate): Promise<GroupDTO> {
-  const { data } = await api.patch<GroupDTO>(\`\${BASE}\${id}/\`, payload)
-  return data
+export async function updateGroup(id: string, body: any) {
+  const res = await api.put(`/api/v1/groups/${id}/`, body);
+  return res.data;
 }
-export async function deleteGroup(id: string): Promise<void> {
-  await api.delete(\`\${BASE}\${id}/\`)
+export async function deleteGroup(id: string) {
+  await api.delete(`/api/v1/groups/${id}/`);
 }

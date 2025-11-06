@@ -1,8 +1,6 @@
-import type { Permission } from '../../../types/permissions'
-
-export interface MenuItem {
-  label: string
-  path?: string
-  children?: MenuItem[]
-  required?: Permission[]  // RBAC
-}
+export type MenuItem = {
+  label: string;
+  to?: string;
+  icon?: string;
+  children?: MenuItem[];
+};

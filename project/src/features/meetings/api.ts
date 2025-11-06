@@ -1,24 +1,22 @@
-import { api } from '../../lib/axios'
-import type { MeetingDTO, MeetingCreate, MeetingUpdate, MeetingPage } from './types'
+import { qs } from '../../api/http';
+import api from '../../lib/axios';
 
-const BASE = '/api/v1/meetings/'
-
-export async function listMeetings(params: { page?: number; page_size?: number; group?: string } = {}): Promise<MeetingPage> {
-  const { data } = await api.get<MeetingPage>(BASE, { params })
-  return data
+export async function listMeetings(params: any = {}) {
+  const res = await api.get('/api/v1/meetings/' + qs(params));
+  return res.data;
 }
-export async function getMeeting(id: string): Promise<MeetingDTO> {
-  const { data } = await api.get<MeetingDTO>(\`\${BASE}\${id}/\`)
-  return data
+export async function getMeeting(id: string) {
+  const res = await api.get(`/api/v1/meetings/${id}/`);
+  return res.data;
 }
-export async function createMeeting(payload: MeetingCreate): Promise<MeetingDTO> {
-  const { data } = await api.post<MeetingDTO>(BASE, payload)
-  return data
+export async function createMeeting(body: any) {
+  const res = await api.post(`/api/v1/meetings/`, body);
+  return res.data;
 }
-export async function updateMeeting(id: string, payload: MeetingUpdate): Promise<MeetingDTO> {
-  const { data } = await api.patch<MeetingDTO>(\`\${BASE}\${id}/\`, payload)
-  return data
+export async function updateMeeting(id: string, body: any) {
+  const res = await api.put(`/api/v1/meetings/${id}/`, body);
+  return res.data;
 }
-export async function deleteMeeting(id: string): Promise<void> {
-  await api.delete(\`\${BASE}\${id}/\`)
+export async function deleteMeeting(id: string) {
+  await api.delete(`/api/v1/meetings/${id}/`);
 }

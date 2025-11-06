@@ -1,17 +1,14 @@
-import React from 'react'
-import type { Permission } from '../../types/permissions'
-import { usePermissions } from '../../hooks/usePermissions'
+import React from 'react';
+import { usePermissions } from '../../providers/PermissionsProvider';
 
-interface Props {
-  allOf?: Permission[]
-  anyOf?: Permission[]
-  children: React.ReactNode
-  fallback?: React.ReactNode
+export default function RequirePermissions({
+  allow,
+  children,
+}: {
+  allow: string[]; children: React.ReactNode;
+}) {
+  const { permissions } = usePermissions();
+  const ok = allow.every(p => permissions.includes(p));
+  if (!ok) return <div style={{ padding: 16, color: 'crimson' }}>Permission denied</div>;
+  return <>{children}</>;
 }
-const RequirePermissions: React.FC<Props> = ({ allOf, anyOf, children, fallback=null }) => {
-  const { hasAll, hasAny } = usePermissions()
-  const okAll = allOf ? hasAll(allOf) : true
-  const okAny = anyOf ? hasAny(anyOf) : true
-  return (okAll && okAny) ? <>{children}</> : <>{fallback}</>
-}
-export default RequirePermissions

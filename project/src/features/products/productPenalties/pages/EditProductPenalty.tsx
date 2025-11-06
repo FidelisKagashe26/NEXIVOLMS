@@ -8,13 +8,17 @@ import type { ProductPenaltyCreate } from '../types'
 const EditProductPenalty: React.FC = () => {
   const { productId, id } = useParams<{ productId: string; id: string }>()
   const nav = useNavigate()
-  const { data, isLoading } = useQuery({ queryKey: ['productPenalty', id], queryFn: ()=> getProductPenalty(id!) })
+  const penaltyQ = useQuery({ queryKey: ['productPenalty', id], queryFn: ()=> getProductPenalty(id!) })
   const mut = useMutation({
     mutationFn: (payload: ProductPenaltyCreate) => updateProductPenalty(id!, payload),
     onSuccess: () => nav(`/products/loan-products/${productId}/penalties`, { replace: true })
   })
-  if (isLoading || !data) return <div>Loading…</div>
-  const initial: ProductPenaltyCreate = { name: data.name, per_diem_pct: data.per_diem_pct, cap_pct_of_outstanding: data.cap_pct_of_outstanding ?? '' }
+  if (penaltyQ.isLoading || !penaltyQ.data) return <div>Loading…</div>
+  const initial: ProductPenaltyCreate = {
+    name: penaltyQ.data.name,
+    per_diem_pct: penaltyQ.data.per_diem_pct,
+    cap_pct_of_outstanding: penaltyQ.data.cap_pct_of_outstanding ?? ''
+  }
   return (
     <div className="card card-p">
       <h1 className="text-xl font-semibold mb-4">Edit Product Penalty</h1>

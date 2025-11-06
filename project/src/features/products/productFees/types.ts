@@ -1,21 +1,21 @@
-import type { BaseEntity } from '../../../types/common'
-import type { AmountType } from '../../../types/enums'
+import type { BaseEntity } from '../../../types/common';
+import type { AmountType } from '../../../types/enums';
 
-export type FeeTiming = 'UPFRONT' | 'EACH_INSTALLMENT'
+export type FeeTiming = 'UPFRONT' | 'EACH_INSTALLMENT';
 
 export interface ProductFeeDTO extends BaseEntity {
-  product: string
-  name: string
-  amount_type: AmountType         // FIXED | PCT_PRINCIPAL
-  amount: string                  // decimal as string; if percent, e.g. "2.5"
-  timing: FeeTiming               // UPFRONT | EACH_INSTALLMENT
+  product: string;
+  name: string;
+  amount_type: AmountType;   // 'FIXED' | 'PCT_PRINCIPAL'
+  amount: string;            // decimal (e.g. '2500.00' or '2.5' for percent)
+  timing: FeeTiming;
 }
 
 export interface ProductFeeCreate {
-  name: string
-  amount_type: AmountType
-  amount: string
-  timing: FeeTiming
+  name: string;
+  amount_type: AmountType;
+  amount: string;
+  timing: FeeTiming;
 }
 
-export type ProductFeeUpdate = Partial<ProductFeeCreate>
+export type ProductFeeUpdate = Partial<ProductFeeCreate>;

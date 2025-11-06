@@ -1,17 +1,15 @@
-import { api } from '../../../lib/axios'
-import type { JournalEntryDTO, JournalEntryCreate, JournalEntryPage } from './types'
+import { qs } from '../../../api/http';
+import api from '../../../lib/axios';
 
-const BASE = '/api/v1/journals/'
-
-export async function listJournals(params: { page?: number; page_size?: number } = {}): Promise<JournalEntryPage> {
-  const { data } = await api.get<JournalEntryPage>(BASE, { params })
-  return data
+export async function listJournals(params: any = {}) {
+  const res = await api.get('/api/v1/accounting/journals/' + qs(params));
+  return res.data;
 }
-export async function getJournal(id: string): Promise<JournalEntryDTO> {
-  const { data } = await api.get<JournalEntryDTO>(\`\${BASE}\${id}/\`)
-  return data
+export async function getJournal(id: string) {
+  const res = await api.get(`/api/v1/accounting/journals/${id}/`);
+  return res.data;
 }
-export async function createJournal(payload: JournalEntryCreate): Promise<JournalEntryDTO> {
-  const { data } = await api.post<JournalEntryDTO>(BASE, payload)
-  return data
+export async function createJournal(body: any) {
+  const res = await api.post(`/api/v1/accounting/journals/`, body);
+  return res.data;
 }

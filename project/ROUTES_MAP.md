@@ -1,28 +1,29 @@
-# App Routes (Next.js)
-- /dashboard
-- /accounting/accounts
-- /accounting/journals
-- /accounting/trial-balance
-- /clients
-- /groups
-- /groups/memberships
-- /groups/meetings
-- /administration/holidays
-- /loan-products
-- /products/fees
-- /products/penalties
-- /loans
-- /collections/ptp
-- /collections/write-offs
-- /notifications/outbox
-- /notifications/templates
-- /notifications/send
-- /notifications/otp
-- /compliance/crb-batches
-- /exports/client
-- /exports/group
-- /exports/tenant
-- /exports/full
-- /tenants
-- /users
-- /administration/roles
+# ROUTES -> PAGES (wired in src/app/router.tsx)
+
+- /                      -> features/dashboard/pages/Overview.tsx
+- /clients               -> features/clients/pages/ListClients.tsx
+- /clients/new           -> features/clients/pages/NewClient.tsx
+- /clients/:id           -> features/clients/pages/ViewClient.tsx
+- /clients/:id/edit      -> features/clients/pages/EditClient.tsx
+- /groups                -> features/groups/pages/ListGroups.tsx
+- /groups/new            -> features/groups/pages/NewGroup.tsx
+- /groups/:id            -> features/groups/pages/ViewGroup.tsx
+- /groups/:id/edit       -> features/groups/pages/EditGroup.tsx
+- /group-memberships/... -> features/groupMemberships/pages/*.tsx
+- /meetings/...          -> features/meetings/pages/*.tsx
+- /loans/...             -> features/loans/pages/*.tsx (incl. /loans/arrears)
+- /products/loan-products/... -> features/products/loanProducts/pages/*.tsx
+- /products/fees/...     -> features/products/productFees/pages/*.tsx
+- /products/penalties/...-> features/products/productPenalties/pages/*.tsx
+- /products/holidays/... -> features/products/holidays/pages/*.tsx
+- /notifications/send    -> features/notifications/send/pages/SendMessage.tsx
+- /notifications/templates... -> features/notifications/templates/pages/*.tsx
+- /notifications/outbox...    -> features/notifications/outbox/pages/*.tsx
+- /notifications/otp/...      -> features/notifications/otp/pages/*.tsx
+- /reports/...            -> features/reports/*/pages/*.tsx
+- /accounting/...         -> features/accounting/*/pages/*.tsx
+- /compliance/crb...      -> features/compliance/crb/pages/*.tsx
+- /roles/...              -> features/roles/pages/*.tsx
+- /users/...              -> features/users/pages/*.tsx
+- /tenants/...            -> features/tenants/pages/*.tsx
+- /exports/...            -> features/exports/pages/*.tsx

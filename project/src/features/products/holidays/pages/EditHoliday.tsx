@@ -8,15 +8,15 @@ import type { HolidayCreate } from '../types'
 const EditHoliday: React.FC = () => {
   const { id } = useParams<{ id: string }>()
   const nav = useNavigate()
-  const { data, isLoading } = useQuery({ queryKey: ['holiday', id], queryFn: ()=> getHoliday(id!) })
+  const holidayQ = useQuery({ queryKey: ['holiday', id], queryFn: ()=> getHoliday(id!) })
   const mut = useMutation({
     mutationFn: (payload: HolidayCreate) => updateHoliday(id!, payload),
     onSuccess: () => nav('/products/holidays', { replace: true })
   })
 
-  if (isLoading || !data) return <div>Loading…</div>
+  if (holidayQ.isLoading || !holidayQ.data) return <div>Loading…</div>
 
-  const initial: HolidayCreate = { date: data.date, name: data.name }
+  const initial: HolidayCreate = { date: holidayQ.data.date, name: holidayQ.data.name }
 
   return (
     <div className="card card-p">

@@ -1,19 +1,14 @@
-import React from 'react'
-import { MENU } from './menu'
-import { SidebarItem } from './SidebarItem'
-import { useSidebar } from '../../../hooks/useSidebar'
+import React from 'react';
+import menu from './menu';
+import SidebarItem from './SidebarItem';
 
-export const Sidebar: React.FC = () => {
-  const { collapsed, toggle } = useSidebar()
+export default function Sidebar() {
   return (
-    <aside className="h-full border-r bg-white" style={{ width: collapsed ? 64 : 'var(--sidebar-w)' }}>
-      <div className="p-3 border-b flex items-center justify-between">
-        <div className="font-bold">{collapsed ? 'LM' : 'LoanMgr'}</div>
-        <button className="text-sm text-gray-500" onClick={toggle}>{collapsed ? '»' : '«'}</button>
-      </div>
-      <nav className="p-3 space-y-1">
-        {MENU.map((item) => <SidebarItem key={item.label} item={item} />)}
-      </nav>
+    <aside style={{
+      width: 250, padding: 12, borderRight: '1px solid #eee', height: '100vh', position: 'sticky', top: 0,
+      overflowY: 'auto', background: '#fafafa'
+    }}>
+      {menu.map((m) => <SidebarItem key={(m.to || m.label)} item={m} />)}
     </aside>
-  )
+  );
 }

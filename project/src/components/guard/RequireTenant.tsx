@@ -1,10 +1,8 @@
-import React from 'react'
-import { Navigate, Outlet } from 'react-router-dom'
-import { useTenant } from '../../hooks/useTenant'
+import React from 'react';
+import { useTenant } from '../../providers/TenantProvider';
 
-const RequireTenant: React.FC = () => {
-  const { tenantId } = useTenant()
-  if (!tenantId) return <Navigate to="/profile" replace />
-  return <Outlet/>
+export default function RequireTenant({ children }: { children: React.ReactNode }) {
+  const { tenantId } = useTenant();
+  if (!tenantId) return <div style={{ padding: 16 }}>Select tenant to continue.</div>;
+  return <>{children}</>;
 }
-export default RequireTenant

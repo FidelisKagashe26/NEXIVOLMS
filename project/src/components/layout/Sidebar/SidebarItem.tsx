@@ -1,37 +1,32 @@
-import React, { useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
-import type { MenuItem } from './types'
-import { usePermissions } from '../../../hooks/usePermissions'
+import React from 'react';
+import { NavLink } from 'react-router-dom';
+import type { MenuItem } from './types';
 
-interface Props { item: MenuItem }
-export const SidebarItem: React.FC<Props> = ({ item }) => {
-  const { hasAll } = usePermissions()
-  const location = useLocation()
-  const [open, setOpen] = useState<boolean>(false)
-
-  if (item.required && !hasAll(item.required)) return null
-
+export default function SidebarItem({ item }: { item: MenuItem }) {
   if (item.children?.length) {
     return (
-      <div>
-        <button className="w-full text-left px-3 py-2 rounded-lg hover:bg-gray-100 font-medium"
-                onClick={() => setOpen((o) => !o)}>
-          {item.label}
-        </button>
-        {open && (
-          <div className="ml-2 mt-1 space-y-1">
-            {item.children.map((c) => <SidebarItem key={c.label} item={c} />)}
-          </div>
-        )}
+      <div style={{ marginBottom: 8 }}>
+        <div style={{ fontWeight: 600, opacity: 0.7, margin: '12px 0 6px' }}>{item.label}</div>
+        <div style={{ display: 'grid', gap: 6 }}>
+          {item.children.map((c) => <SidebarItem key={(c.to || c.label)} item={c} />)}
+        </div>
       </div>
-    )
+    );
   }
-
-  const active = item.path && location.pathname === item.path
-
+  if (!item.to) return <div>{item.label}</div>;
   return (
-    <Link to={item.path ?? '#'} className={`block px-3 py-2 rounded-lg hover:bg-gray-100 ${active ? 'bg-gray-100 font-semibold' : ''}`}>
+    <NavLink
+      to={item.to}
+      style={({ isActive }) => ({
+        display: 'block',
+        padding: '8px 10px',
+        borderRadius: 8,
+        textDecoration: 'none',
+        color: isActive ? '#0f172a' : '#334155',
+        background: isActive ? '#e2e8f0' : 'transparent',
+      })}
+    >
       {item.label}
-    </Link>
-  )
+    </NavLink>
+  );
 }

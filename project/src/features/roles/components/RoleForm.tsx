@@ -1,47 +1,84 @@
-import React, { useMemo, useState } from 'react'
-import { Input } from '../../../components/ui/Input'
-import { Button } from '../../../components/ui/Button'
-import type { RoleCreate } from '../types'
+import React, { useEffect, useMemo, useState } from 'react';
+import type { Role } from '../types';
+import { AvailablePermission, getAvailablePermissions } from '../api';
 
-interface Props {
-  initial?: RoleCreate
-  onSubmit(values: RoleCreate): Promise<void> | void
-  submitting?: boolean
-}
+type Props = {
+  initial?: Partial<Role>;
+  loading?: boolean;
+  onSubmit: (payload: { name: string; permissions: string[] }) => Promise<void> | void;
+};
 
-const RoleForm: React.FC<Props> = ({ initial, onSubmit, submitting }) => {
-  const [name, setName] = useState<string>(initial?.name ?? '')
-  const [text, setText] = useState<string>((initial?.permissions ?? []).join('\\n'))
+export default function RoleForm({ initial, loading, onSubmit }: Props) {
+  const [name, setName] = useState(initial?.name ?? '');
+  const [selected, setSelected] = useState<string[]>(initial?.permissions ?? []);
+  const [allPerms, setAllPerms] = useState<AvailablePermission[]>([]);
+  const [filter, setFilter] = useState('');
 
-  const permissions = useMemo<string[]>(() =>
-    text.split('\\n').map(s => s.trim()).filter(Boolean), [text])
+  useEffect(() => { setName(initial?.name ?? ''); setSelected(initial?.permissions ?? []); }, [initial]);
+
+  useEffect(() => {
+    (async () => {
+      try { setAllPerms(await getAvailablePermissions()); }
+      catch { setAllPerms([]); }
+    })();
+  }, []);
+
+  const displayPerm = (p: AvailablePermission) => typeof p === 'string' ? p : p.codename;
+  const labelPerm = (p: AvailablePermission) => typeof p === 'string' ? p : `${p.app_label}.${p.codename}`;
+
+  const filtered = useMemo(() => {
+    const f = filter.trim().toLowerCase();
+    if (!f) return allPerms;
+    return allPerms.filter(p => labelPerm(p).toLowerCase().includes(f));
+  }, [allPerms, filter]);
+
+  const toggle = (perm: string) => {
+    setSelected((prev) => prev.includes(perm) ? prev.filter(x => x !== perm) : [...prev, perm]);
+  };
 
   const submit = (e: React.FormEvent) => {
-    e.preventDefault()
-    void onSubmit({ name, permissions })
-  }
+    e.preventDefault();
+    onSubmit({ name, permissions: selected });
+  };
 
   return (
-    <form onSubmit={submit} className="space-y-4">
-      <Input label="Role name" value={name} onChange={(e)=>setName(e.target.value)} required />
-      <label className="block">
-        <span className="block mb-1 text-sm text-gray-600">Permissions (one per line)</span>
-        <textarea
-          className="w-full border rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
-          rows={10}
-          value={text}
-          onChange={(e)=>setText(e.target.value)}
-          placeholder="Users | user | Can view user
-Users | user | Can add user
-Users | user | Can change user
-Users | user | Can delete user"
-        />
-        <div className="text-xs text-gray-500 mt-1">Use exact permission labels from your backend.</div>
-      </label>
+    <form onSubmit={submit} className="grid gap-4">
+      <div className="grid gap-1">
+        <label className="text-sm">Role name</label>
+        <input className="border rounded px-3 py-2" value={name} onChange={e=>setName(e.target.value)} required />
+      </div>
+
+      <div className="grid gap-2">
+        <div className="flex items-center justify-between">
+          <label className="text-sm font-medium">Permissions</label>
+          <input placeholder="Filter..." value={filter} onChange={e=>setFilter(e.target.value)} className="border rounded px-2 py-1 text-sm" />
+        </div>
+
+        <div className="max-h-64 overflow-auto border rounded p-2 bg-white">
+          {filtered.map((p, idx) => {
+            const code = displayPerm(p);
+            const id = `perm-${idx}`;
+            return (
+              <label key={id} htmlFor={id} className="flex items-center gap-2 py-1 cursor-pointer">
+                <input
+                  id={id}
+                  type="checkbox"
+                  checked={selected.includes(code)}
+                  onChange={() => toggle(code)}
+                />
+                <span className="text-sm">{labelPerm(p)}</span>
+              </label>
+            );
+          })}
+          {!filtered.length && <div className="text-sm text-gray-500">No permissions</div>}
+        </div>
+      </div>
+
       <div className="flex gap-2">
-        <Button type="submit" disabled={submitting}>{submitting ? 'Saving…' : 'Save'}</Button>
+        <button type="submit" disabled={loading} className="px-4 py-2 rounded bg-slate-900 text-white">
+          {loading ? 'Saving…' : 'Save'}
+        </button>
       </div>
     </form>
-  )
+  );
 }
-export default RoleForm

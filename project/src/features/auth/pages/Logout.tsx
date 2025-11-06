@@ -1,14 +1,13 @@
-import React, { useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { useAuth } from '../../../hooks/useAuth'
+// src/features/auth/pages/Logout.tsx
+import React, { useEffect } from "react";
+import { logout } from "../../../lib/auth";
+import { useNavigate } from "react-router-dom";
 
-const Logout: React.FC = () => {
-  const { logout } = useAuth()
-  const nav = useNavigate()
+export default function Logout() {
+  const nav = useNavigate();
   useEffect(() => {
-    logout()
-    nav('/login', { replace: true })
-  }, [logout, nav])
-  return null
+    logout();
+    nav("/auth/login", { replace: true });
+  }, [nav]);
+  return <div className="p-6">Signing out…</div>;
 }
-export default Logout

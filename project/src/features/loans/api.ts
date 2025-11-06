@@ -1,48 +1,81 @@
-import { api } from '../../lib/axios'
-import type { Paginated } from '../../types/common'
-import type { LoanDTO, LoanCreate, LoanUpdate, ScheduleItemDTO, ApprovePayload, DisbursePayload, RepayPayload } from './types'
+import api from '../../lib/axios';
 
-const BASE = '/api/v1/loans/'
-
-export async function listLoans(params: { page?: number; page_size?: number; search?: string } = {}): Promise<Paginated<LoanDTO>> {
-  const { data } = await api.get<Paginated<LoanDTO>>(BASE, { params })
-  return data
-}
-export async function getLoan(id: string): Promise<LoanDTO> {
-  const { data } = await api.get<LoanDTO>(`${BASE}${id}/`)
-  return data
-}
-export async function createLoan(payload: LoanCreate): Promise<LoanDTO> {
-  const { data } = await api.post<LoanDTO>(BASE, payload)
-  return data
-}
-export async function updateLoan(id: string, payload: LoanUpdate): Promise<LoanDTO> {
-  const { data } = await api.patch<LoanDTO>(`${BASE}${id}/`, payload)
-  return data
-}
-export async function deleteLoan(id: string): Promise<void> {
-  await api.delete(`${BASE}${id}/`)
+/** Helper ya kujenga querystring bila qs */
+function toQuery(params?: Record<string, unknown>): string {
+  const p = new URLSearchParams();
+  if (params) {
+    Object.entries(params).forEach(([k, v]) => {
+      if (v === undefined || v === null) return;
+      // ruhusu array
+      if (Array.isArray(v)) v.forEach(item => p.append(k, String(item)));
+      else p.append(k, String(v));
+    });
+  }
+  const s = p.toString();
+  return s ? `?${s}` : '';
 }
 
-export async function getSchedule(loanId: string): Promise<ScheduleItemDTO[]> {
-  const { data } = await api.get<ScheduleItemDTO[]>(`${BASE}${loanId}/schedule/`)
-  return data
+/** ===== Types za params (lightweight) ===== */
+export type LoanListParams = {
+  page?: number;
+  search?: string;
+  status?: string;   // optional – kama API yako ina filter ya status
+  branch?: string;   // branch id (UUID string)
+};
+
+export async function listLoans(params: LoanListParams = {}) {
+  const res = await api.get(`/api/v1/loans/${toQuery(params)}`);
+  return res.data;
 }
 
-// Actions (adjust these if your backend uses different paths)
-export async function approveLoan(id: string, payload: ApprovePayload = {}): Promise<LoanDTO> {
-  const { data } = await api.post<LoanDTO>(`${BASE}${id}/approve/`, payload)
-  return data
-}
-export async function disburseLoan(id: string, payload: DisbursePayload): Promise<LoanDTO> {
-  const { data } = await api.post<LoanDTO>(`${BASE}${id}/disburse/`, payload)
-  return data
-}
-export async function repayLoan(id: string, payload: RepayPayload): Promise<void> {
-  await api.post(`${BASE}${id}/repay/`, payload)
+export async function getLoan(id: string) {
+  const res = await api.get(`/api/v1/loans/${id}/`);
+  return res.data;
 }
 
-export async function listArrears(params: { page?: number; page_size?: number } = {}): Promise<Paginated<LoanDTO>> {
-  const { data } = await api.get<Paginated<LoanDTO>>(`${BASE}arrears/`, { params })
-  return data
+export async function createLoan(body: unknown) {
+  const res = await api.post(`/api/v1/loans/`, body);
+  return res.data;
+}
+
+export async function updateLoan(id: string, body: unknown) {
+  const res = await api.put(`/api/v1/loans/${id}/`, body);
+  return res.data;
+}
+
+export async function deleteLoan(id: string) {
+  await api.delete(`/api/v1/loans/${id}/`);
+}
+
+/** Schedule ya mkopo mmoja */
+export async function getSchedule(id: string) {
+  const res = await api.get(`/api/v1/loans/${id}/schedule/`);
+  return res.data;
+}
+
+/** Arrears listing (global) */
+export async function getArrears(params: Record<string, unknown> = {}) {
+  const res = await api.get(`/api/v1/loans/arrears/${toQuery(params)}`);
+  return res.data;
+}
+
+/** Accrue penalties (global) */
+export async function accruePenalties(as_of?: string) {
+  const url = `/api/v1/loans/penalties/accrue/${as_of ? `?as_of=${encodeURIComponent(as_of)}` : ''}`;
+  const res = await api.post(url);
+  return res.data;
+}
+
+/** Optional: actions kwa loan moja (kama API yako inazo) */
+export async function approveLoan(id: string, payload: unknown = {}) {
+  const res = await api.post(`/api/v1/loans/${id}/approve/`, payload);
+  return res.data;
+}
+export async function disburseLoan(id: string, payload: { happened_on: string; amount?: string }) {
+  const res = await api.post(`/api/v1/loans/${id}/disburse/`, payload);
+  return res.data;
+}
+export async function repayLoan(id: string, payload: { happened_on: string; amount: string }) {
+  const res = await api.post(`/api/v1/loans/${id}/repay/`, payload);
+  return res.data;
 }

@@ -1,21 +1,31 @@
-import React from 'react'
-import { useNavigate } from 'react-router-dom'
-import { useMutation } from '@tanstack/react-query'
-import { createTenant } from '../api'
-import TenantForm from '../components/TenantForm'
-import type { TenantCreate } from '../types'
+import React, { useState } from "react";
+import TenantForm from "../components/TenantForm";
+import { createTenant } from "../api";
+import { useNavigate } from "react-router-dom";
 
-const NewTenant: React.FC = () => {
-  const nav = useNavigate()
-  const mut = useMutation({
-    mutationFn: (payload: TenantCreate) => createTenant(payload),
-    onSuccess: () => nav('/tenants', { replace: true })
-  })
+export default function NewTenant() {
+  const nav = useNavigate();
+  const [saving, setSaving] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  async function handleSubmit(payload: Parameters<typeof createTenant>[0]) {
+    setSaving(true);
+    setErr(null);
+    try {
+      await createTenant(payload);
+      nav("..", { replace: true });
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Failed to create tenant");
+    } finally {
+      setSaving(false);
+    }
+  }
+
   return (
-    <div className="card card-p">
-      <h1 className="text-xl font-semibold mb-4">New Tenant</h1>
-      <TenantForm onSubmit={(v)=>mut.mutate(v)} submitting={mut.isPending}/>
+    <div className="space-y-4">
+      <h1 className="text-xl font-semibold">New Tenant</h1>
+      {err && <p className="text-sm text-red-600">{err}</p>}
+      <TenantForm onSubmit={handleSubmit} loading={saving} />
     </div>
-  )
+  );
 }
-export default NewTenant

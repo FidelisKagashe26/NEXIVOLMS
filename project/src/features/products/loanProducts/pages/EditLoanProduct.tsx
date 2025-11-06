@@ -8,22 +8,23 @@ import type { LoanProductCreate } from '../types'
 const EditLoanProduct: React.FC = () => {
   const { id } = useParams<{ id: string }>()
   const nav = useNavigate()
-  const { data, isLoading } = useQuery({ queryKey: ['loanProduct', id], queryFn: ()=> getLoanProduct(id!) })
+  const productQ = useQuery({ queryKey: ['loanProduct', id], queryFn: ()=> getLoanProduct(id!) })
   const mut = useMutation({
     mutationFn: (payload: LoanProductCreate) => updateLoanProduct(id!, payload),
     onSuccess: () => nav('/products/loan-products', { replace: true })
   })
 
-  if (isLoading || !data) return <div>Loading…</div>
+  if (productQ.isLoading || !productQ.data) return <div>Loading…</div>
 
+  const d = productQ.data
   const initial: LoanProductCreate = {
-    name: data.name, code: data.code,
-    interest_method: data.interest_method,
-    interest_rate_apy: data.interest_rate_apy,
-    period_unit: data.period_unit,
-    min_term: data.min_term, max_term: data.max_term,
-    grace_principal: data.grace_principal, grace_interest: data.grace_interest,
-    day_count: data.day_count, notes: data.notes
+    name: d.name, code: d.code,
+    interest_method: d.interest_method,
+    interest_rate_apy: d.interest_rate_apy,
+    period_unit: d.period_unit,
+    min_term: d.min_term, max_term: d.max_term,
+    grace_principal: d.grace_principal, grace_interest: d.grace_interest,
+    day_count: d.day_count, notes: d.notes
   }
 
   return (
