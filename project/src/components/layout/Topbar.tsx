@@ -1,16 +1,14 @@
-import React from 'react';
-import { Link } from 'react-router-dom';
+// src/components/layout/Topbar.tsx
+import React from "react";
+import { Link } from "react-router-dom";
 
 export default function Topbar() {
   return (
-    <header style={{
-      height: 56, borderBottom: '1px solid #eee', display: 'flex', alignItems: 'center',
-      justifyContent: 'space-between', padding: '0 16px', position: 'sticky', top: 0, background: '#fff', zIndex: 5
-    }}>
-      <div style={{ fontWeight: 700 }}>LMS</div>
-      <nav style={{ display: 'flex', gap: 12 }}>
-        <Link to="/profile">Profile</Link>
-        <Link to="/auth/logout">Logout</Link>
+    <header className="h-14 border-b border-gray-200 dark:border-gray-800 bg-white dark:bg-[#0f1115] sticky top-0 z-20 flex items-center justify-between px-3 sm:px-4">
+      <div className="font-bold text-[15px] sm:text-base">LMS</div>
+      <nav className="flex gap-2 sm:gap-3 text-xs sm:text-sm">
+        <Link to="/profile" className="underline">Profile</Link>
+        <Link to="/auth/logout" className="underline">Logout</Link>
       </nav>
     </header>
   );

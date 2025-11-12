@@ -1,16 +1,22 @@
-import React from 'react'
-import { useParams, Link } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
-import { getClient } from '../api'
+import React from 'react';
+import { useParams, Link } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { getClient } from '../api';
+import type { ClientDTO } from '../types';
 
 const ViewClient: React.FC = () => {
-  const { id } = useParams<{ id: string }>()
-  const { data, isLoading } = useQuery({ queryKey: ['client', id], queryFn: ()=>getClient(id!) })
-  if (isLoading || !data) return <div>Loading…</div>
+  const { id } = useParams<{ id: string }>();
+  const { data, isLoading } = useQuery({
+    queryKey: ['client', id],
+    queryFn: ()=>getClient<ClientDTO>(id!),
+    enabled: !!id,
+  });
+
+  if (isLoading || !data) return <div>Loading…</div>;
 
   const name = data.client_type === 'PERSON'
     ? [(data.first_name ?? ''), (data.last_name ?? '')].filter(Boolean).join(' ')
-    : (data.business_name ?? '')
+    : (data.business_name ?? '');
 
   return (
     <div className="space-y-4">
@@ -40,6 +46,6 @@ const ViewClient: React.FC = () => {
         <div className="text-sm text-gray-500">Use the Client Documents section to manage uploads.</div>
       </div>
     </div>
-  )
-}
-export default ViewClient
+  );
+};
+export default ViewClient;

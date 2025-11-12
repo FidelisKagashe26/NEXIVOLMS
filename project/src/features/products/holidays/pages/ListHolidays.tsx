@@ -15,6 +15,8 @@ type PaginatedHolidayList = {
   results: HolidayDTO[];
 };
 
+// products.add_holiday, products.change_holiday, products.delete_holiday, products.view_holiday
+
 const ListHolidays: React.FC = () => {
   const qc = useQueryClient();
   const [params, setParams] = useSearchParams();
@@ -69,7 +71,7 @@ const ListHolidays: React.FC = () => {
             <input name="q" defaultValue={search} placeholder="Search…" className="border rounded px-3 py-2" />
             <Button type="submit">Search</Button>
           </form>
-          <HasPermission perm="Products | holiday | Can add holiday">
+          <HasPermission perm="products.add_holiday">
             <Link to="/products/holidays/new"><Button>New Holiday</Button></Link>
           </HasPermission>
         </div>
@@ -80,7 +82,7 @@ const ListHolidays: React.FC = () => {
           data={rows}
           getRowKey={(r)=>r.id}
           empty={<EmptyState title={search ? 'No holidays match your search' : 'No holidays'} action={
-            <HasPermission perm="Products | holiday | Can add holiday">
+            <HasPermission perm="products.add_holiday">
               <Link to="/products/holidays/new"><Button>Create holiday</Button></Link>
             </HasPermission>
           }/>}
@@ -90,10 +92,10 @@ const ListHolidays: React.FC = () => {
             {
               key: 'actions', header: 'Actions', render: (r)=> (
                 <div className="flex gap-2 text-sm">
-                  <HasPermission perm="Products | holiday | Can change holiday">
+                  <HasPermission perm="products.change_holiday">
                     <Link to={`/products/holidays/${r.id}/edit`} className="underline">Edit</Link>
                   </HasPermission>
-                  <HasPermission perm="Products | holiday | Can delete holiday">
+                  <HasPermission perm="products.delete_holiday">
                     <button
                       className="text-red-600 underline disabled:opacity-50"
                       onClick={()=>{ if (confirm('Delete holiday?')) remove.mutate(r.id) }}
@@ -118,5 +120,5 @@ const ListHolidays: React.FC = () => {
       )}
     </div>
   );
-};
+}
 export default ListHolidays;

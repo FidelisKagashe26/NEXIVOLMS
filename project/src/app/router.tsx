@@ -3,6 +3,7 @@ import React, { Suspense } from "react";
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { isLoggedIn } from "../lib/auth";
 import AppShell from "../components/layout/AppShell";
+import { ThemeProvider } from "../features/theme/ThemeProvider";
 
 type LazyModule = { default?: React.ComponentType } & Record<string, unknown>;
 function pickDefault(mod: LazyModule): React.ComponentType {
@@ -18,28 +19,29 @@ function safeLazy<T extends LazyModule>(loader: () => Promise<T>) {
   });
 }
 
-// PAGES
+// COMMON / AUTH / DASHBOARD
 const Login     = safeLazy(() => import("../features/auth/pages/Login"));
 const Overview  = safeLazy(() => import("../features/dashboard/pages/Overview"));
-// Roles
+const ChangePassword = safeLazy(() => import("../features/account/pages/ChangePassword"));
+const Logout         = safeLazy(() => import("../features/auth/pages/Logout"));
+
+// Admin → Roles
 const RolesList = safeLazy(() => import("../features/roles/pages/ListRoles"));
 const NewRole   = safeLazy(() => import("../features/roles/pages/NewRole"));
 const EditRole  = safeLazy(() => import("../features/roles/pages/EditRole"));
-// Users
+
+// Admin → Users
 const UsersList = safeLazy(() => import("../features/users/pages/ListUsers"));
 const NewUser   = safeLazy(() => import("../features/users/pages/NewUser"));
 const EditUser  = safeLazy(() => import("../features/users/pages/EditUser"));
 const ViewUser  = safeLazy(() => import("../features/users/pages/ViewUser"));
 const SetUserPassword = safeLazy(() => import("../features/users/pages/SetUserPassword"));
 const AssignTenant    = safeLazy(() => import("../features/users/pages/AssignTenant"));
-// Tenants
+
+// Admin → Tenants
 const TenantsList = safeLazy(() => import("../features/tenants/pages/ListTenants"));
 const NewTenant   = safeLazy(() => import("../features/tenants/pages/NewTenant"));
 const EditTenant  = safeLazy(() => import("../features/tenants/pages/EditTenant"));
-
-// Account
-const ChangePassword = safeLazy(() => import("../features/account/pages/ChangePassword"));
-const Logout         = safeLazy(() => import("../features/auth/pages/Logout"));
 
 // Branches
 const BranchesList = safeLazy(() => import("../features/branches/pages/ListBranches"));
@@ -47,18 +49,14 @@ const NewBranch    = safeLazy(() => import("../features/branches/pages/NewBranch
 const ViewBranch   = safeLazy(() => import("../features/branches/pages/ViewBranch"));
 const EditBranch   = safeLazy(() => import("../features/branches/pages/EditBranch"));
 
-// Products → Loan Products
+// Products → Loan Products (+ fees, penalties)
 const LoanProductsList   = safeLazy(() => import("../features/products/loanProducts/pages/ListLoanProducts"));
 const NewLoanProduct     = safeLazy(() => import("../features/products/loanProducts/pages/NewLoanProduct"));
 const EditLoanProduct    = safeLazy(() => import("../features/products/loanProducts/pages/EditLoanProduct"));
 const PreviewLoanProduct = safeLazy(() => import("../features/products/loanProducts/pages/PreviewLoanProduct"));
-
-// Products → Fees
-const ProductFeesList = safeLazy(() => import("../features/products/productFees/pages/ListProductFees"));
-const NewProductFee   = safeLazy(() => import("../features/products/productFees/pages/NewProductFee"));
-const EditProductFee  = safeLazy(() => import("../features/products/productFees/pages/EditProductFee"));
-
-// Products → Penalties
+const ProductFeesList    = safeLazy(() => import("../features/products/productFees/pages/ListProductFees"));
+const NewProductFee      = safeLazy(() => import("../features/products/productFees/pages/NewProductFee"));
+const EditProductFee     = safeLazy(() => import("../features/products/productFees/pages/EditProductFee"));
 const ProductPenaltiesList = safeLazy(() => import("../features/products/productPenalties/pages/ListProductPenalties"));
 const NewProductPenalty    = safeLazy(() => import("../features/products/productPenalties/pages/NewProductPenalty"));
 const EditProductPenalty   = safeLazy(() => import("../features/products/productPenalties/pages/EditProductPenalty"));
@@ -67,6 +65,82 @@ const EditProductPenalty   = safeLazy(() => import("../features/products/product
 const HolidaysList = safeLazy(() => import("../features/products/holidays/pages/ListHolidays"));
 const NewHoliday   = safeLazy(() => import("../features/products/holidays/pages/NewHoliday"));
 const EditHoliday  = safeLazy(() => import("../features/products/holidays/pages/EditHoliday"));
+
+// Loans
+const ListLoans = safeLazy(() => import("../features/loans/pages/ListLoans"));
+const NewLoan   = safeLazy(() => import("../features/loans/pages/NewLoan"));
+const ViewLoan  = safeLazy(() => import("../features/loans/pages/ViewLoan"));
+const EditLoan  = safeLazy(() => import("../features/loans/pages/EditLoan"));
+
+// Accounting
+const GLAccountsList = safeLazy(() => import("../features/accounting/accounts/pages/ListGLAccounts"));
+const NewGLAccount   = safeLazy(() => import("../features/accounting/accounts/pages/NewGLAccount"));
+const EditGLAccount  = safeLazy(() => import("../features/accounting/accounts/pages/EditGLAccount"));
+const JournalsList   = safeLazy(() => import("../features/accounting/journals/pages/ListJournals"));
+const ViewJournal    = safeLazy(() => import("../features/accounting/journals/pages/ViewJournal"));
+const TrialBalance   = safeLazy(() => import("../features/accounting/trialBalance/pages/TrialBalance"));
+
+// Clients
+const ClientsList = safeLazy(() => import("../features/clients/pages/ListClients"));
+const NewClient   = safeLazy(() => import("../features/clients/pages/NewClient"));
+const EditClient  = safeLazy(() => import("../features/clients/pages/EditClient"));
+const ViewClient  = safeLazy(() => import("../features/clients/pages/ViewClient"));
+
+// Groups
+const ListGroups  = safeLazy(() => import("../features/groups/pages/ListGroups"));
+const NewGroup    = safeLazy(() => import("../features/groups/pages/NewGroup"));
+const EditGroup   = safeLazy(() => import("../features/groups/pages/EditGroup"));
+const ViewGroup   = safeLazy(() => import("../features/groups/pages/ViewGroup"));
+
+// Group Memberships
+const ListGroupMemberships = safeLazy(() => import("../features/groupMemberships/pages/ListGroupMemberships"));
+const NewGroupMembership   = safeLazy(() => import("../features/groupMemberships/pages/NewGroupMembership"));
+const EditGroupMembership  = safeLazy(() => import("../features/groupMemberships/pages/EditGroupMembership"));
+
+// Meetings
+const ListMeetings = safeLazy(() => import("../features/meetings/pages/ListMeetings"));
+const NewMeeting   = safeLazy(() => import("../features/meetings/pages/NewMeeting"));
+const EditMeeting  = safeLazy(() => import("../features/meetings/pages/EditMeeting"));
+
+// Collections
+const CollectionsDue = safeLazy(() => import("../features/collections/pages/Due"));
+const ListPTP        = safeLazy(() => import("../features/collections/ptp/pages/ListPTP"));
+const NewPTP         = safeLazy(() => import("../features/collections/ptp/pages/NewPTP"));
+const EditPTP        = safeLazy(() => import("../features/collections/ptp/pages/EditPTP"));
+const ListWriteOffs  = safeLazy(() => import("../features/collections/writeoff/pages/ListWriteOffs"));
+
+// Compliance → CRB Batches
+const ListCRBBatches = safeLazy(() => import("../features/compliance/crb/pages/ListCRBBatches"));
+const NewCRBBatch    = safeLazy(() => import("../features/compliance/crb/pages/NewCRBBatch"));
+const ViewCRBBatch   = safeLazy(() => import("../features/compliance/crb/pages/ViewCRBBatch"));
+
+// Notifications
+const NewSend        = safeLazy(() => import("../features/notifications/pages/NewSend"));
+const TemplatesList  = safeLazy(() => import("../features/notifications/pages/ListTemplates"));
+const NewTemplate    = safeLazy(() => import("../features/notifications/pages/NewTemplate"));
+const EditTemplate   = safeLazy(() => import("../features/notifications/pages/EditTemplate"));
+const OutboxList     = safeLazy(() => import("../features/notifications/pages/ListOutbox"));
+const ViewMessage    = safeLazy(() => import("../features/notifications/pages/ViewMessage"));
+const OTPRequestPage = safeLazy(() => import("../features/notifications/pages/OTPRequest"));
+const OTPVerifyPage  = safeLazy(() => import("../features/notifications/pages/OTPVerify"));
+
+// Exports
+const ExportFull   = safeLazy(() => import("../features/exports/pages/ExportFull"));
+const ExportTenant = safeLazy(() => import("../features/exports/pages/ExportTenant"));
+const ExportGroup  = safeLazy(() => import("../features/exports/pages/ExportGroup"));
+const ExportClient = safeLazy(() => import("../features/exports/pages/ExportClient"));
+const ImportData   = safeLazy(() => import("../features/exports/pages/ImportData"));
+
+// Reports
+const CollectionsReport   = safeLazy(() => import("../features/reports/pages/CollectionsReport"));
+const DisbursementsReport = safeLazy(() => import("../features/reports/pages/DisbursementsReport"));
+const PARReport           = safeLazy(() => import("../features/reports/pages/PARReport"));
+const VintageReport       = safeLazy(() => import("../features/reports/pages/VintageReport"));
+
+// BRANDING / PROFILES (re-aligned to your new paths)
+const CompanyProfile = safeLazy(() => import("../features/company/pages/Profile"));
+const PlatformBranding = safeLazy(() => import("../features/company/pages/PlatformBranding"));
+const UserProfile    = safeLazy(() => import("../features/account/pages/Profile"));
 
 function Protected({ children }: { children: React.ReactNode }) {
   const loc = useLocation();
@@ -81,17 +155,23 @@ function AppRouterInner() {
     <Suspense fallback={<div className="p-6">Loading…</div>}>
       <Routes>
         <Route path="/auth/login" element={<Login />} />
-        <Route path="/" element={<Protected><AppShell /></Protected>}>
+
+        <Route path="/" element={<Protected><ThemeProvider><AppShell /></ThemeProvider></Protected>}>
           <Route index element={<Overview />} />
 
-          {/* ROLES */}
+          {/* COMPANY / ACCOUNT */}
+          <Route path="company/profile" element={<CompanyProfile />} />
+          <Route path="platform/branding" element={<PlatformBranding />} />
+          <Route path="account/profile" element={<UserProfile />} />
+          <Route path="account/password" element={<ChangePassword />} />
+          <Route path="auth/logout" element={<Logout />} />
+
+          {/* ADMIN */}
           <Route path="admin/roles">
             <Route index element={<RolesList />} />
             <Route path="new" element={<NewRole />} />
             <Route path=":id" element={<EditRole />} />
           </Route>
-
-          {/* USERS */}
           <Route path="admin/users">
             <Route index element={<UsersList />} />
             <Route path="new" element={<NewUser />} />
@@ -100,8 +180,6 @@ function AppRouterInner() {
             <Route path=":id/tenant" element={<AssignTenant />} />
             <Route path=":id/password" element={<SetUserPassword />} />
           </Route>
-
-          {/* TENANTS */}
           <Route path="admin/tenants">
             <Route index element={<TenantsList />} />
             <Route path="new" element={<NewTenant />} />
@@ -116,23 +194,58 @@ function AppRouterInner() {
             <Route path=":id/edit" element={<EditBranch />} />
           </Route>
 
+          {/* CLIENTS */}
+          <Route path="clients">
+            <Route index element={<ClientsList />} />
+            <Route path="new" element={<NewClient />} />
+            <Route path=":id" element={<ViewClient />} />
+            <Route path=":id/edit" element={<EditClient />} />
+          </Route>
+
+          {/* GROUPS & MEMBERSHIPS */}
+          <Route path="groups">
+            <Route index element={<ListGroups />} />
+            <Route path="new" element={<NewGroup />} />
+            <Route path=":id" element={<ViewGroup />} />
+            <Route path=":id/edit" element={<EditGroup />} />
+          </Route>
+          <Route path="group-memberships">
+            <Route index element={<ListGroupMemberships />} />
+            <Route path="new" element={<NewGroupMembership />} />
+            <Route path=":id/edit" element={<EditGroupMembership />} />
+          </Route>
+
+          {/* MEETINGS */}
+          <Route path="meetings">
+            <Route index element={<ListMeetings />} />
+            <Route path="new" element={<NewMeeting />} />
+            <Route path=":id/edit" element={<EditMeeting />} />
+          </Route>
+
+          {/* COLLECTIONS */}
+          <Route path="collections">
+            <Route path="due" element={<CollectionsDue />} />
+            <Route path="ptp">
+              <Route index element={<ListPTP />} />
+              <Route path="new" element={<NewPTP />} />
+              <Route path=":id/edit" element={<EditPTP />} />
+            </Route>
+            <Route path="writeoffs" element={<ListWriteOffs />} />
+          </Route>
+
           {/* PRODUCTS */}
           <Route path="products">
-            {/* Loan Products */}
             <Route path="loan-products">
               <Route index element={<LoanProductsList />} />
               <Route path="new" element={<NewLoanProduct />} />
               <Route path=":id/edit" element={<EditLoanProduct />} />
               <Route path=":id/preview" element={<PreviewLoanProduct />} />
 
-              {/* Product Fees */}
               <Route path=":productId/fees">
                 <Route index element={<ProductFeesList />} />
                 <Route path="new" element={<NewProductFee />} />
                 <Route path=":id/edit" element={<EditProductFee />} />
               </Route>
-
-              {/* Product Penalties */}
               <Route path=":productId/penalties">
                 <Route index element={<ProductPenaltiesList />} />
                 <Route path="new" element={<NewProductPenalty />} />
@@ -140,7 +253,6 @@ function AppRouterInner() {
               </Route>
             </Route>
 
-            {/* Holidays */}
             <Route path="holidays">
               <Route index element={<HolidaysList />} />
               <Route path="new" element={<NewHoliday />} />
@@ -148,9 +260,71 @@ function AppRouterInner() {
             </Route>
           </Route>
 
-          {/* ACCOUNT */}
-          <Route path="account/password" element={<ChangePassword />} />
-          <Route path="auth/logout" element={<Logout />} />
+          {/* ACCOUNTING */}
+          <Route path="accounting">
+            <Route path="gl-accounts">
+              <Route index element={<GLAccountsList />} />
+              <Route path="new" element={<NewGLAccount />} />
+              <Route path=":id/edit" element={<EditGLAccount />} />
+            </Route>
+            <Route path="journals">
+              <Route index element={<JournalsList />} />
+              <Route path=":id" element={<ViewJournal />} />
+            </Route>
+            <Route path="trial-balance" element={<TrialBalance />} />
+          </Route>
+
+          {/* COMPLIANCE */}
+          <Route path="compliance">
+            <Route path="crb">
+              <Route index element={<ListCRBBatches />} />
+              <Route path="new" element={<NewCRBBatch />} />
+              <Route path=":id" element={<ViewCRBBatch />} />
+            </Route>
+          </Route>
+
+          {/* LOANS */}
+          <Route path="loans">
+            <Route index element={<ListLoans />} />
+            <Route path="new" element={<NewLoan />} />
+            <Route path=":id" element={<ViewLoan />} />
+            <Route path=":id/edit" element={<EditLoan />} />
+          </Route>
+
+          {/* NOTIFICATIONS */}
+          <Route path="notifications">
+            <Route path="send" element={<NewSend />} />
+            <Route path="templates">
+              <Route index element={<TemplatesList />} />
+              <Route path="new" element={<NewTemplate />} />
+              <Route path=":id/edit" element={<EditTemplate />} />
+            </Route>
+            <Route path="outbox">
+              <Route index element={<OutboxList />} />
+              <Route path=":id" element={<ViewMessage />} />
+            </Route>
+            <Route path="otp">
+              <Route path="request" element={<OTPRequestPage />} />
+              <Route path="verify" element={<OTPVerifyPage />} />
+            </Route>
+          </Route>
+
+          {/* EXPORTS */}
+          <Route path="exports">
+            <Route path="full" element={<ExportFull />} />
+            <Route path="tenant" element={<ExportTenant />} />
+            <Route path="group" element={<ExportGroup />} />
+            <Route path="client" element={<ExportClient />} />
+            <Route path="import" element={<ImportData />} />
+          </Route>
+
+          {/* REPORTS */}
+          <Route path="reports">
+            <Route path="collections" element={<CollectionsReport />} />
+            <Route path="disbursements" element={<DisbursementsReport />} />
+            <Route path="par" element={<PARReport />} />
+            <Route path="vintage" element={<VintageReport />} />
+          </Route>
         </Route>
 
         <Route path="*" element={<div className="p-6 text-sm">Page not found.</div>} />

@@ -6,3 +6,23 @@
   html, body, #root { height: 100%; }
   body { @apply bg-white text-slate-900 antialiased; }
 }
+
+:root {
+  --color-primary: #4f46e5;  /* fallback */
+  --color-secondary: #0ea5e9;
+  --color-bg: #ffffff;
+  --color-text: #0f172a;
+}
+html.dark {
+  --color-bg: #0b1020;
+  --color-text: #e5e7eb;
+}
+
+/* Useful helpers you can reuse */
+.bg-app { background-color: var(--color-bg); color: var(--color-text); }
+.text-app { color: var(--color-text); }
+.border-app { border-color: color-mix(in oklab, var(--color-text) 15%, transparent); }
+.link-primary { color: var(--color-primary); }
+.btn-primary { background: var(--color-primary); color: #fff; }
+.btn-primary:hover { filter: brightness(0.95); }
+.badge-secondary { background: color-mix(in oklab, var(--color-secondary) 20%, white); color: var(--color-text); }

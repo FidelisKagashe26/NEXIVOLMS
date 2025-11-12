@@ -69,7 +69,7 @@ const ListLoans: React.FC = () => {
             <input name="q" defaultValue={search} placeholder="Search…" className="border rounded px-3 py-2" />
             <Button type="submit">Search</Button>
           </form>
-          <HasPermission perm="Loans | loan | Can add loan">
+          <HasPermission perm="loans.add_loan">
             <Link to="/loans/new"><Button>New Loan</Button></Link>
           </HasPermission>
         </div>
@@ -80,7 +80,7 @@ const ListLoans: React.FC = () => {
           data={rows}
           getRowKey={(r)=>r.id}
           empty={<EmptyState title={search ? 'No loans match your search' : 'No loans'} action={
-            <HasPermission perm="Loans | loan | Can add loan">
+            <HasPermission perm="loans.add_loan">
               <Link to="/loans/new"><Button>Create loan</Button></Link>
             </HasPermission>
           }/>}
@@ -95,13 +95,13 @@ const ListLoans: React.FC = () => {
             {
               key: 'actions', header: 'Actions', render: (r)=> (
                 <div className="flex gap-3 text-sm">
-                  <HasPermission perm="Loans | loan | Can view loan">
+                  <HasPermission perm="loans.view_loan">
                     <Link to={`/loans/${r.id}`} className="underline">View</Link>
                   </HasPermission>
-                  <HasPermission perm="Loans | loan | Can change loan">
+                  <HasPermission perm="loans.change_loan">
                     <Link to={`/loans/${r.id}/edit`} className="underline">Edit</Link>
                   </HasPermission>
-                  <HasPermission perm="Loans | loan | Can delete loan">
+                  <HasPermission perm="loans.delete_loan">
                     <button
                       className="text-red-600 underline disabled:opacity-50"
                       onClick={()=>{ if (confirm('Delete loan?')) remove.mutate(r.id); }}

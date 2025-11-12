@@ -4,7 +4,27 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/vite.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#4f46e5" />
+
     <title>LMS</title>
+
+    <script>
+      (function () {
+        try {
+          var locked = localStorage.getItem("prefers-dark-locked") === "1";
+          var stored = localStorage.getItem("prefers-dark");
+          var on =
+            locked && (stored === "true" || stored === "false")
+              ? stored === "true"
+              : window.matchMedia &&
+                window.matchMedia("(prefers-color-scheme: dark)").matches;
+          if (on) document.documentElement.classList.add("dark");
+        } catch (_) {
+          void 0;
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

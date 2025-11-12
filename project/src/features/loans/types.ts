@@ -41,7 +41,7 @@ export interface ScheduleItemDTO extends BaseEntity {
   is_paid: boolean;
 }
 
-export interface ApprovePayload { /* for future use */ }
+//export interface ApprovePayload { /* for future use */ }
 export interface DisbursePayload { happened_on: string; amount?: string }
 export interface RepayPayload { happened_on: string; amount: string }
 

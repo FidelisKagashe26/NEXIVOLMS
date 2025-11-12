@@ -1,16 +1,23 @@
-// src/features/clients/api.ts
 import api from "../../lib/axios";
+import type { ClientDTO, ClientPage, ClientCreate, ClientUpdate } from "./types";
 
-export type ListParams = Record<string, string | number | boolean | undefined | null>;
-
-export type Paginated<T> = {
-  count: number;
-  next: string | null;
-  previous: string | null;
-  results: T[];
+/** List params matching your OpenAPI */
+export type ListParams = {
+  page?: number;
+  limit?: number;
+  search?: string;
+  ordering?: string;
+  client_type?: 'PERSON' | 'BUSINESS';
+  gender?: 'M' | 'F' | 'O';
+  risk_level?: 'LOW' | 'MEDIUM' | 'HIGH';
+  region?: string;
+  district?: string;
+  branch?: string;          // UUID
+  is_active?: boolean;
 };
 
-function toQS(params: ListParams = {}): string {
+/** Build querystring but we’ll let axios handle params normally in calls below if needed */
+function toQS(params: Record<string, unknown> = {}): string {
   const usp = new URLSearchParams();
   for (const [k, v] of Object.entries(params)) {
     if (v === undefined || v === null || v === "") continue;
@@ -20,31 +27,28 @@ function toQS(params: ListParams = {}): string {
   return s ? `?${s}` : "";
 }
 
-/** List clients (generic T ili u-type kule unakotumia) */
-export async function listClients<T = unknown>(params: ListParams = {}): Promise<Paginated<T>> {
-  const res = await api.get<Paginated<T>>(`/api/v1/clients/${toQS(params)}`);
-  return res.data;
+/** List clients (typed) */
+export async function listClients<T = ClientDTO>(params: ListParams = {}): Promise<ClientPage & { results: T[] }> {
+  const { data } = await api.get<ClientPage & { results: T[] }>(`/api/v1/clients/${toQS(params)}`);
+  return data;
 }
 
 /** Get single client */
-export async function getClient<T = unknown>(id: string): Promise<T> {
-  const res = await api.get<T>(`/api/v1/clients/${id}/`);
-  return res.data;
+export async function getClient<T = ClientDTO>(id: string): Promise<T> {
+  const { data } = await api.get<T>(`/api/v1/clients/${id}/`);
+  return data;
 }
 
 /** Create client */
-export async function createClient<TBody extends object, TRes = unknown>(body: TBody): Promise<TRes> {
-  const res = await api.post<TRes>(`/api/v1/clients/`, body);
-  return res.data;
+export async function createClient<TRes = ClientDTO>(body: ClientCreate): Promise<TRes> {
+  const { data } = await api.post<TRes>(`/api/v1/clients/`, body);
+  return data;
 }
 
 /** Update client (PUT) */
-export async function updateClient<TBody extends object, TRes = unknown>(
-  id: string,
-  body: TBody
-): Promise<TRes> {
-  const res = await api.put<TRes>(`/api/v1/clients/${id}/`, body);
-  return res.data;
+export async function updateClient<TRes = ClientDTO>(id: string, body: ClientUpdate | ClientCreate): Promise<TRes> {
+  const { data } = await api.put<TRes>(`/api/v1/clients/${id}/`, body);
+  return data;
 }
 
 /** Delete client */

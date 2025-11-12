@@ -7,7 +7,7 @@ import DisburseLoanModal from '../components/DisburseLoanModal'
 import RepayLoanModal from '../components/RepayLoanModal'
 import { repayLoan } from '../api'
 import { Button } from '../../../components/ui/Button'
-import { HasPermission } from '../../../components/guard/HasPermission'
+import HasPermission from '../../../components/guard/HasPermission'
 import { fmt } from '../../../lib/format'
 
 const ViewLoan: React.FC = () => {

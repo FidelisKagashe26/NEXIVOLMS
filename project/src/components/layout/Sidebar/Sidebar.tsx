@@ -1,14 +1,22 @@
-import React from 'react';
-import menu from './menu';
-import SidebarItem from './SidebarItem';
+import React from "react";
+import menu from "./menu";
+import SidebarItem from "./SidebarItem";
+import HasPermission from "../../guard/HasPermission";
 
-export default function Sidebar() {
+type Props = { onNavigate?: () => void };
+
+export default function Sidebar({ onNavigate }: Props) {
   return (
-    <aside style={{
-      width: 250, padding: 12, borderRight: '1px solid #eee', height: '100vh', position: 'sticky', top: 0,
-      overflowY: 'auto', background: '#fafafa'
-    }}>
-      {menu.map((m) => <SidebarItem key={(m.to || m.label)} item={m} />)}
-    </aside>
+    <nav className="px-2 py-3 text-[13px] sm:text-sm text-slate-700 dark:text-slate-300">
+      {menu.map((m) =>
+        m.perm ? (
+          <HasPermission anyOf={[m.perm]} key={m.to || m.label}>
+            <SidebarItem item={m} onNavigate={onNavigate} />
+          </HasPermission>
+        ) : (
+          <SidebarItem key={m.to || m.label} item={m} onNavigate={onNavigate} />
+        ),
+      )}
+    </nav>
   );
 }

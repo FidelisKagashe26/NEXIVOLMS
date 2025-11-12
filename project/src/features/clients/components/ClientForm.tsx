@@ -1,32 +1,34 @@
-import React, { useEffect, useMemo, useState } from 'react'
-import { Input } from '../../../components/ui/Input'
-import { Select } from '../../../components/ui/Select'
-import { Button } from '../../../components/ui/Button'
-import type { ClientCreate } from '../types'
-import type { Option } from '../../../components/ui/Select'
-import { listBranches } from '../../branches/api'
-import type { BranchDTO } from '../../branches/types'
+import React, { useEffect, useMemo, useState } from 'react';
+import { Input } from '../../../components/ui/Input';
+import { Select } from '../../../components/ui/Select';
+import { Button } from '../../../components/ui/Button';
+import type { ClientCreate } from '../types';
+import type { Option } from '../../../components/ui/Select';
+import { listBranches } from '../../branches/api';
+import type { BranchDTO } from '../../branches/types';
 
 const clientTypeOptions: Option[] = [
   { value: 'PERSON', label: 'Person' },
   { value: 'BUSINESS', label: 'Business' },
-]
+];
+
 const genderOptions: Option[] = [
   { value: '', label: '—' },
   { value: 'M', label: 'Male' },
   { value: 'F', label: 'Female' },
   { value: 'O', label: 'Other' },
-]
+];
+
 const riskOptions: Option[] = [
   { value: 'LOW', label: 'Low' },
   { value: 'MEDIUM', label: 'Medium' },
   { value: 'HIGH', label: 'High' },
-]
+];
 
 interface Props {
-  initial?: ClientCreate
-  onSubmit(values: ClientCreate): Promise<void> | void
-  submitting?: boolean
+  initial?: ClientCreate;
+  onSubmit(values: ClientCreate): Promise<void> | void;
+  submitting?: boolean;
 }
 
 const defaults: ClientCreate = {
@@ -50,32 +52,63 @@ const defaults: ClientCreate = {
   is_active: true,
   notes: '',
   branch: null,
+};
+
+// helpers
+function normalizeResults<T>(payload: unknown): T[] {
+  if (Array.isArray(payload)) return payload as T[];
+  if (payload && typeof payload === 'object' && 'results' in payload) {
+    const r = (payload as { results?: unknown }).results;
+    if (Array.isArray(r)) return r as T[];
+  }
+  return [];
 }
 
 const ClientForm: React.FC<Props> = ({ initial, onSubmit, submitting }) => {
-  const [v, setV] = useState<ClientCreate>({ ...defaults, ...(initial ?? {}) })
+  const [v, setV] = useState<ClientCreate>({ ...defaults, ...(initial ?? {}) });
   const set = <K extends keyof ClientCreate>(k: K, val: ClientCreate[K]) =>
-    setV((s) => ({ ...s, [k]: val }))
+    setV((s) => ({ ...s, [k]: val }));
 
   // Branch options
-  const [branches, setBranches] = useState<BranchDTO[]>([])
+  const [branches, setBranches] = useState<BranchDTO[]>([]);
   useEffect(() => {
-    listBranches({ page: 1 }).then((p) => setBranches(p.results))
-      .catch(() => setBranches([]))
-  }, [])
+    (async () => {
+      try {
+        const p = await listBranches({ page: 1 });
+        setBranches(normalizeResults<BranchDTO>(p));
+      } catch {
+        setBranches([]);
+      }
+    })();
+  }, []);
   const branchOptions: Option[] = useMemo(
     () => [{ value: '', label: '—' }].concat(
       branches.map((b) => ({ value: b.id, label: `${b.code} — ${b.name}` }))
     ),
     [branches]
-  )
+  );
 
   return (
-    <form onSubmit={(e)=>{ e.preventDefault(); void onSubmit(v) }} className="space-y-6">
+    <form onSubmit={(e)=>{ e.preventDefault(); void onSubmit(v); }} className="space-y-6">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Select label="Client Type" value={v.client_type} onChange={(e)=>set('client_type', e.target.value as ClientCreate['client_type'])} options={clientTypeOptions}/>
-        <Select label="Gender" value={v.gender ?? ''} onChange={(e)=>set('gender', (e.target.value || null) as ClientCreate['gender'])} options={genderOptions}/>
-        <Select label="Risk Level" value={v.risk_level} onChange={(e)=>set('risk_level', e.target.value as ClientCreate['risk_level'])} options={riskOptions}/>
+        <Select
+          label="Client Type"
+          value={v.client_type}
+          onChange={(e)=>set('client_type', e.target.value as ClientCreate['client_type'])}
+          options={clientTypeOptions}
+        />
+        <Select
+          label="Gender"
+          value={v.gender ?? ''}
+          onChange={(e)=>set('gender', (e.target.value || null) as ClientCreate['gender'])}
+          options={genderOptions}
+        />
+        <Select
+          label="Risk Level"
+          value={v.risk_level}
+          onChange={(e)=>set('risk_level', e.target.value as ClientCreate['risk_level'])}
+          options={riskOptions}
+        />
       </div>
 
       {v.client_type === 'PERSON' ? (
@@ -90,7 +123,12 @@ const ClientForm: React.FC<Props> = ({ initial, onSubmit, submitting }) => {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <Input label="Phone" value={v.phone} onChange={(e)=>set('phone', e.target.value)} required />
         <Input label="Email" type="email" value={v.email ?? ''} onChange={(e)=>set('email', e.target.value)} />
-        <Select label="Branch" value={v.branch ?? ''} onChange={(e)=>set('branch', (e.target.value || null) as string|null)} options={branchOptions}/>
+        <Select
+          label="Branch"
+          value={v.branch ?? ''}
+          onChange={(e)=>set('branch', (e.target.value || null) as string | null)}
+          options={branchOptions}
+        />
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -118,6 +156,6 @@ const ClientForm: React.FC<Props> = ({ initial, onSubmit, submitting }) => {
 
       <Button type="submit" disabled={submitting}>{submitting ? 'Saving…' : 'Save'}</Button>
     </form>
-  )
-}
-export default ClientForm
+  );
+};
+export default ClientForm;

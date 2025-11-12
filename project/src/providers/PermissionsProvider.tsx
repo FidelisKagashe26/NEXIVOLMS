@@ -12,56 +12,71 @@ type Ctx = {
 
 type Me = {
   permissions?: string[];
+  effective_permissions?: string[];
   is_superuser?: boolean;
 };
 
 const LS_KEY = "lms.permissions";
-const ME_ENDPOINT = "/api/v1/auth/me/";
+const ME_ENDPOINT = "/api/v1/auth/me";
 
 const PermissionsCtx = createContext<Ctx | undefined>(undefined);
 
+// normalize → lowercase & non-empty only
 const lc = (arr?: string[] | null) =>
-  (arr ?? []).map(s => (typeof s === "string" ? s.toLowerCase() : "")).filter(Boolean);
+  (arr ?? []).map((s) => (typeof s === "string" ? s.toLowerCase() : "")).filter(Boolean);
+
+// prefer effective_permissions if present
+const pickPerms = (me?: Me | null): string[] =>
+  lc(me?.effective_permissions ?? me?.permissions ?? []);
 
 export default function PermissionsProvider({ children }: { children: React.ReactNode }) {
   const [perms, setPerms] = useState<string[]>([]);
   const [loaded, setLoaded] = useState(false);
 
-  // Load cached
+  // 1) load cached (best-effort)
   useEffect(() => {
     try {
       const raw = localStorage.getItem(LS_KEY);
       if (raw) setPerms(lc(JSON.parse(raw)));
-    } catch { /* ignore */ }
+    } catch {
+      // ignore
+    }
   }, []);
 
-  // Fetch /me
+  // 2) fetch /me (best-effort)
   useEffect(() => {
     (async () => {
       try {
         const res = await api.get<Me>(ME_ENDPOINT);
-        const base = lc(res.data?.permissions);
+        const base = pickPerms(res.data);
         const full = res.data?.is_superuser ? ["*", ...base] : base;
         setPerms(full);
       } catch {
-        // stay with cache
+        // keep cached if any
       } finally {
         setLoaded(true);
       }
     })();
   }, []);
 
-  // Persist
+  // 3) persist cache
   useEffect(() => {
-    try { localStorage.setItem(LS_KEY, JSON.stringify(perms)); } catch { /* ignore */ }
+    try {
+      localStorage.setItem(LS_KEY, JSON.stringify(perms));
+    } catch {
+      // ignore
+    }
   }, [perms]);
 
-  const value = useMemo<Ctx>(() => ({
-    permissions: perms,
-    setPermissions: (p) => setPerms(lc(p)),
-    loaded,
-    reset: () => setPerms([]),
-  }), [perms, loaded]);
+  const value = useMemo<Ctx>(
+    () => ({
+      permissions: perms,
+      setPermissions: (p) => setPerms(lc(p)),
+      loaded,
+      reset: () => setPerms([]),
+    }),
+    [perms, loaded]
+  );
 
   return <PermissionsCtx.Provider value={value}>{children}</PermissionsCtx.Provider>;
 }
