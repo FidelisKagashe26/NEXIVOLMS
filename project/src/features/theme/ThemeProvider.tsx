@@ -1,7 +1,6 @@
 // src/features/theme/ThemeProvider.tsx
 import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
-import api from "@/lib/axios";
-import { getTenant } from "../tenants/api";
+import { getTenant, getMeOrPlatform } from "../tenants/api"; // ← tumia helper mpya
 import { getActiveTenantId } from "../tenants/session";
 import type { TenantDTO } from "../tenants/types";
 
@@ -50,9 +49,7 @@ function writeStoredTheme(p: { primary?: string; secondary?: string }) {
       secondary: p.secondary ?? "#0ea5e9",
     };
     localStorage.setItem(LS_KEY_THEME, JSON.stringify(payload));
-  } catch {
-    /* ignore */
-  }
+  } catch { /* ignore */ }
 }
 
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -71,7 +68,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [primary, setPrimary] = useState(initialColors.primary);
   const [secondary, setSecondary] = useState(initialColors.secondary);
 
-  // Reflect dark mode
+  // Reflect dark mode & persist choice
   useEffect(() => {
     setDarkClass(dark);
     try { localStorage.setItem(LS_KEY_DARK, String(dark)); } catch { /* ignore */ }
@@ -95,15 +92,14 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }, []);
 
   const reloadFromBackend = async () => {
-    // Load from tenant if active, else load platform branding (superuser path)
+    // Load from active tenant; la sivyo chukua /me au fallback /platform (superuser)
     const tId = getActiveTenantId();
     try {
       let t: TenantDTO | null = null;
       if (tId) {
         t = await getTenant(tId);
       } else {
-        const { data } = await api.get<TenantDTO>("/api/v1/tenants/platform/");
-        t = data;
+        t = await getMeOrPlatform();
       }
       if (t?.primary_color) setPrimary(t.primary_color);
       if (t?.secondary_color) setSecondary(t.secondary_color);
@@ -114,9 +110,8 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
   };
 
-  // On first mount, ensure CSS vars match what we loaded from storage
+  // On mount: ensure CSS vars match & try fresh branding from backend
   useEffect(() => { setCSSVars({ primary, secondary }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  // Also attempt a backend refresh (tenant or platform)
   useEffect(() => { void reloadFromBackend(); }, []);
 
   const value = useMemo<ThemeState>(() => ({
@@ -143,7 +138,6 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         try { localStorage.setItem(LS_KEY_DARK_LOCKED, "1"); } catch { /* ignore */ }
         setDarkState(dark);
       }
-      // persist whenever apply is called for instant stickiness
       writeStoredTheme({ primary, secondary });
     },
     reloadFromBackend,

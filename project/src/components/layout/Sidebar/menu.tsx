@@ -1,3 +1,4 @@
+// File: src/components/layout/Sidebar/menu.tsx
 import React from "react";
 import type { MenuItem } from "./types";
 import {
@@ -23,7 +24,7 @@ import {
 } from "lucide-react";
 
 const menu: MenuItem[] = [
-  { label: "Dashboard", i18nKey: "dashboard", to: "/", icon: <LayoutDashboard size={16} /> },
+  { label: "Dashboard", i18nKey: "dashboard", to: "/overview", icon: <LayoutDashboard size={16} /> },
 
   {
     label: "Company",
@@ -32,7 +33,7 @@ const menu: MenuItem[] = [
     children: [
       { label: "Company Profile", i18nKey: "company_profile", to: "/company/profile", icon: <Settings2 size={14} />, perm: "tenants.change_tenant_details" },
       { label: "Company Details", i18nKey: "company_details", to: "/company/details", icon: <Settings2 size={14} />, perm: "tenants.view_tenants_details" },
-      { label: "Platfrom Branding", i18nKey: "platform_profile", to: "/platform/branding", icon: <Settings2 size={14} />, perm: "tenants.view_tenant" },
+      { label: "Platform Branding", i18nKey: "platform_profile", to: "/platform/branding", icon: <Settings2 size={14} />, perm: "tenants.view_tenant" },
     ],
   },
 
@@ -75,8 +76,6 @@ const menu: MenuItem[] = [
     icon: <BadgePercent size={16} />,
     children: [
       { label: "Loan Products", i18nKey: "loan_products", to: "/products/loan-products", icon: <BadgePercent size={14} />, perm: "products.view_loanproduct" },
-      { label: "Product Fees", i18nKey: "product_fees", to: "/products/loan-products/:productId/fees", icon: <BadgePercent size={14} />, perm: "products.view_productfee" },
-      { label: "Penalties", i18nKey: "penalties", to: "/products/loan-products/:productId/penalties", icon: <ShieldAlert size={14} />, perm: "products.view_productpenalty" },
       { label: "Holidays", i18nKey: "holidays", to: "/products/holidays", icon: <CalendarClock size={14} />, perm: "products.view_holiday" },
     ],
   },
@@ -144,13 +143,6 @@ const menu: MenuItem[] = [
           { label: "Export — Client", i18nKey: "export_client", to: "/exports/client", icon: <FileBox size={14} />, perm: "clients.view_client" },
           { label: "Import Data", i18nKey: "import_data", to: "/exports/import", icon: <FileBox size={14} />, perm: "tenants.view_tenant" },
         ],
-      },
-      // Platform branding (superuser only) — route guarded
-      {
-        label: "Platform Branding",
-        to: "/admin/platform-branding",
-        icon: <Settings2 size={14} />,
-        perm: "tenants.view_tenant",
       },
     ],
   },

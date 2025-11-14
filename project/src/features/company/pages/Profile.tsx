@@ -1,4 +1,3 @@
-// src/features/company/pages/Profile.tsx
 import React from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { getTenant, getMyTenant, updateTenant } from "../../tenants/api";
@@ -6,6 +5,8 @@ import { getActiveTenantId } from "../../tenants/session";
 import type { TenantDTO, TenantUpdatePayload } from "../../tenants/types";
 import TenantPicker from "../../../components/common/TenantPicker";
 import { applyTenantTheme } from "../../theme/applyTenantTheme";
+import { useI18n } from "@/i18n/useI18n";
+import { Button } from "@/components/ui/Button";
 
 function getHttpStatus(err: unknown): number | undefined {
   if (typeof err === "object" && err !== null) {
@@ -15,12 +16,12 @@ function getHttpStatus(err: unknown): number | undefined {
   return undefined;
 }
 
-// Type guard to safely read optional can_edit without using `any`
 function hasCanEdit(x: unknown): x is { can_edit?: boolean } {
   return !!x && typeof x === "object" && "can_edit" in (x as Record<string, unknown>);
 }
 
 export default function CompanyProfile() {
+  const { t } = useI18n("common");
   const qc = useQueryClient();
   const activeId = getActiveTenantId();
 
@@ -33,7 +34,7 @@ export default function CompanyProfile() {
   const [logoUrl, setLogoUrl] = React.useState<string | null>(null);
   const [httpErr, setHttpErr] = React.useState<string | null>(null);
 
-  // 1) If there is an active tenant id → fetch by id
+  // Queries
   const byIdQ = useQuery<TenantDTO>({
     queryKey: ["tenant", activeId],
     enabled: Boolean(activeId),
@@ -44,7 +45,6 @@ export default function CompanyProfile() {
     retry: false,
   });
 
-  // 2) Otherwise → fetch my tenant (tenant admin). 404 ⇒ superuser without tenant
   const meQ = useQuery<TenantDTO>({
     queryKey: ["tenant-me"],
     enabled: !activeId,
@@ -70,12 +70,11 @@ export default function CompanyProfile() {
   React.useEffect(() => {
     if (loadError) {
       const st = getHttpStatus(loadError);
-      if (st === 403) setHttpErr("Huna ruhusa ya kuona/kuhariri tenant hii. / You lack permission to edit this tenant.");
-      else if (st && st >= 400) setHttpErr("Imeshindikana kupakua taarifa za tenant. / Failed to load tenant details.");
+      if (st === 403) setHttpErr(t("permission_denied"));
+      else if (st && st >= 400) setHttpErr(t("load_failed_generic"));
     }
-  }, [loadError]);
+  }, [loadError, t]);
 
-  // ✅ Hydrate form from `data` (include the whole `data` in deps to satisfy eslint)
   React.useEffect(() => {
     if (!data) return;
     setName(data.name ?? "");
@@ -88,33 +87,31 @@ export default function CompanyProfile() {
 
   const mut = useMutation<TenantDTO, unknown, TenantUpdatePayload>({
     mutationFn: (payload) => updateTenant((activeId || data?.id) as string, payload),
-    onSuccess: (t) => {
-      if (activeId) qc.setQueryData(["tenant", activeId], t);
-      else qc.setQueryData(["tenant-me"], t);
-      applyTenantTheme(t); // apply colors immediately (works in dark/light)
+    onSuccess: (tnt) => {
+      if (activeId) qc.setQueryData(["tenant", activeId], tnt);
+      else qc.setQueryData(["tenant-me"], tnt);
+      applyTenantTheme(tnt);
     },
   });
 
   const canEdit = hasCanEdit(data) && Boolean(data.can_edit);
 
-  // Superuser without tenant selected: show picker (note: onChange has no args)
+  // Superuser bila tenant: onyesha picker
   if (!activeId && meQ.isError) {
     return (
       <div className="max-w-3xl mx-auto space-y-3">
-        <div className="card card-p">
-          <h1 className="text-lg sm:text-xl font-semibold mb-1">Company Profile</h1>
-          <p className="text-sm text-gray-600">
-            Hakuna tenant iliyo kwenye session. Chagua tenant ili kuihariri. / No active tenant in session. Pick one to manage.
-          </p>
+        <div className="rounded-xl border bg-white dark:bg-gray-900 p-5 shadow-sm">
+          <h1 className="text-lg sm:text-xl font-semibold mb-1">{t("company_profile_title")}</h1>
+          <p className="text-sm text-gray-600 dark:text-gray-400">{t("pick_tenant_hint")}</p>
         </div>
         <TenantPicker onChange={() => window.location.reload()} />
       </div>
     );
   }
 
-  if (loading) return <div>Loading…</div>;
-  if (httpErr) return <div className="card card-p text-sm text-red-700">{httpErr}</div>;
-  if (!data) return <div className="card card-p text-sm text-red-700">Tenant not found.</div>;
+  if (loading) return <div className="text-sm text-gray-500">{t("loading")}</div>;
+  if (httpErr) return <div className="rounded-xl border p-4 text-sm text-red-700">{httpErr}</div>;
+  if (!data) return <div className="rounded-xl border p-4 text-sm text-red-700">{t("tenant_not_found")}</div>;
 
   const onSubmit: React.FormEventHandler<HTMLFormElement> = (e) => {
     e.preventDefault();
@@ -128,24 +125,24 @@ export default function CompanyProfile() {
   };
 
   return (
-    <div className="max-w-4xl mx-auto">
+    <div
+      className="max-w-4xl mx-auto rounded-xl border bg-white dark:bg-gray-900 p-5 shadow-sm"
+      style={{ borderTop: `3px solid ${primary}` }}
+    >
       <header className="mb-4 flex items-start justify-between gap-2 flex-wrap">
         <div>
-          <h1 className="text-lg sm:text-xl font-semibold">Company Profile</h1>
-          <p className="text-xs sm:text-sm text-gray-500">
-            Dhibiti jina, rangi na nembo (logo) ya kampuni/tenant yako. / Manage your tenant name, colors and logo.
-          </p>
+          <h1 className="text-lg sm:text-xl font-semibold">{t("company_profile_title")}</h1>
+          <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">{t("company_profile_sub")}</p>
         </div>
-        <div className="text-xs sm:text-sm text-gray-500">Tenant ID: {data.id}</div>
+        <div className="text-xs sm:text-sm text-gray-500">
+          {t("name")}: <span className="font-medium">{data.name}</span> · {t("code")}: {data.code}
+        </div>
       </header>
 
-      <form
-        onSubmit={onSubmit}
-        className="grid gap-4 bg-white dark:bg-[#0f1115] border border-gray-200 dark:border-gray-800 p-4 rounded-lg"
-      >
+      <form onSubmit={onSubmit} className="grid gap-4">
         <div className="grid sm:grid-cols-2 gap-3">
           <label className="grid gap-1">
-            <span className="text-xs sm:text-sm">Tenant Name / Jina la Kampuni</span>
+            <span className="text-xs sm:text-sm">{t("tenant_name")}</span>
             <input
               className="border rounded px-3 py-2 text-sm bg-white dark:bg-[#0f1115] border-gray-300 dark:border-gray-700"
               type="text"
@@ -156,7 +153,7 @@ export default function CompanyProfile() {
           </label>
 
           <label className="grid gap-1">
-            <span className="text-xs sm:text-sm">SMS Sender ID</span>
+            <span className="text-xs sm:text-sm">{t("sender_id")}</span>
             <input
               className="border rounded px-3 py-2 text-sm bg-white dark:bg-[#0f1115] border-gray-300 dark:border-gray-700"
               type="text"
@@ -170,7 +167,7 @@ export default function CompanyProfile() {
 
         <div className="grid sm:grid-cols-2 gap-3">
           <label className="grid gap-1">
-            <span className="text-xs sm:text-sm">Primary Color / Rangi Kuu</span>
+            <span className="text-xs sm:text-sm">{t("primary_color")}</span>
             <input
               className="border rounded px-3 py-2 h-10 bg-white dark:bg-[#0f1115] border-gray-300 dark:border-gray-700"
               type="color"
@@ -182,7 +179,7 @@ export default function CompanyProfile() {
           </label>
 
           <label className="grid gap-1">
-            <span className="text-xs sm:text-sm">Secondary Color / Rangi Nyingine</span>
+            <span className="text-xs sm:text-sm">{t("secondary_color")}</span>
             <input
               className="border rounded px-3 py-2 h-10 bg-white dark:bg-[#0f1115] border-gray-300 dark:border-gray-700"
               type="color"
@@ -196,7 +193,7 @@ export default function CompanyProfile() {
 
         <div className="grid sm:grid-cols-[1fr_auto] items-end gap-3">
           <label className="grid gap-1">
-            <span className="text-xs sm:text-sm">Logo</span>
+            <span className="text-xs sm:text-sm">{t("logo")}</span>
             <input
               className="border rounded px-3 py-2 text-sm bg-white dark:bg-[#0f1115] border-gray-300 dark:border-gray-700"
               type="file"
@@ -209,37 +206,40 @@ export default function CompanyProfile() {
               disabled={!canEdit || mut.isPending}
             />
             {logoUrl ? (
-              <img src={logoUrl} alt="Logo preview" className="h-12 w-auto rounded border mt-2 border-gray-300 dark:border-gray-700" />
+              <img
+                src={logoUrl}
+                alt={t("logo_alt")}
+                className="h-12 w-auto rounded border mt-2 border-gray-300 dark:border-gray-700"
+              />
             ) : (
-              <div className="text-xs text-gray-500 mt-2">No logo uploaded.</div>
+              <div className="text-xs text-gray-500 mt-2">{t("no_logo")}</div>
             )}
           </label>
 
           <div className="flex gap-2 justify-end">
-            <button
+            <Button
               type="button"
-              className="rounded border px-3 py-2 text-sm border-gray-300 dark:border-gray-700"
+              className="h-9 px-3 text-sm"
+              variant="secondary"
               onClick={() => applyTenantTheme({ ...data, primary_color: primary, secondary_color: secondary })}
               disabled={mut.isPending}
-              title="Preview theme without saving"
+              title={t("preview_theme_title")}
+              style={{ borderColor: secondary }}
             >
-              Preview Theme / Onyesha Mwonekano
-            </button>
-            <button
+              {t("preview_theme")}
+            </Button>
+            <Button
               type="submit"
-              className="btn-primary rounded px-4 py-2 text-sm disabled:opacity-60"
+              className="h-9 px-4 text-sm disabled:opacity-60"
               disabled={!canEdit || mut.isPending}
+              style={{ background: primary, borderColor: primary, color: "#fff" }}
             >
-              {mut.isPending ? "Saving…" : "Save Changes"}
-            </button>
+              {mut.isPending ? t("saving") : t("save_changes")}
+            </Button>
           </div>
         </div>
 
-        {!canEdit && (
-          <div className="text-xs text-gray-500">
-            View-only. Omba ruhusa ya kuhariri. / You have view-only access.
-          </div>
-        )}
+        {!canEdit && <div className="text-xs text-gray-500">{t("view_only")}</div>}
       </form>
     </div>
   );

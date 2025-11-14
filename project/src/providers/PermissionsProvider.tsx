@@ -1,77 +1,45 @@
 /* eslint react-refresh/only-export-components: ["warn", { "allowExportNames": ["usePermissions"] }] */
 
-import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
-import api from "../lib/axios";
+import React, { createContext, useContext, useMemo, useState, useEffect } from "react";
 
 type Ctx = {
   permissions: string[];
-  setPermissions: (p: string[]) => void;
+  setPermissions: React.Dispatch<React.SetStateAction<string[]>>;
   loaded: boolean;
   reset: () => void;
 };
 
-type Me = {
-  permissions?: string[];
-  effective_permissions?: string[];
-  is_superuser?: boolean;
-};
-
-const LS_KEY = "lms.permissions";
-const ME_ENDPOINT = "/api/v1/auth/me";
-
 const PermissionsCtx = createContext<Ctx | undefined>(undefined);
+const LS_KEY = "lms.permissions";
 
 // normalize → lowercase & non-empty only
 const lc = (arr?: string[] | null) =>
   (arr ?? []).map((s) => (typeof s === "string" ? s.toLowerCase() : "")).filter(Boolean);
 
-// prefer effective_permissions if present
-const pickPerms = (me?: Me | null): string[] =>
-  lc(me?.effective_permissions ?? me?.permissions ?? []);
-
 export default function PermissionsProvider({ children }: { children: React.ReactNode }) {
-  const [perms, setPerms] = useState<string[]>([]);
-  const [loaded, setLoaded] = useState(false);
-
-  // 1) load cached (best-effort)
-  useEffect(() => {
+  const [perms, setPerms] = useState<string[]>(() => {
     try {
       const raw = localStorage.getItem(LS_KEY);
-      if (raw) setPerms(lc(JSON.parse(raw)));
+      return lc(raw ? JSON.parse(raw) : []);
     } catch {
-      // ignore
+      return [];
     }
-  }, []);
+  });
 
-  // 2) fetch /me (best-effort)
-  useEffect(() => {
-    (async () => {
-      try {
-        const res = await api.get<Me>(ME_ENDPOINT);
-        const base = pickPerms(res.data);
-        const full = res.data?.is_superuser ? ["*", ...base] : base;
-        setPerms(full);
-      } catch {
-        // keep cached if any
-      } finally {
-        setLoaded(true);
-      }
-    })();
-  }, []);
+  // Hapa loaded ni true mara moja; chanzo cha kweli ni AppShell
+  const [loaded] = useState<boolean>(true);
 
-  // 3) persist cache
+  // persist cache
   useEffect(() => {
-    try {
-      localStorage.setItem(LS_KEY, JSON.stringify(perms));
-    } catch {
-      // ignore
+    try { localStorage.setItem(LS_KEY, JSON.stringify(perms)); } catch {
+      //
     }
   }, [perms]);
 
   const value = useMemo<Ctx>(
     () => ({
       permissions: perms,
-      setPermissions: (p) => setPerms(lc(p)),
+      setPermissions: setPerms,
       loaded,
       reset: () => setPerms([]),
     }),

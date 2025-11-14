@@ -2,6 +2,15 @@
 import api from "@/lib/axios";
 import type { TenantDTO, PaginatedTenantList, TenantUpdatePayload } from "./types";
 
+/** Husaidia kusoma HTTP status kutoka kwa error ya Axios bila kutumia `any` */
+function extractHttpStatus(err: unknown): number | undefined {
+  if (typeof err === "object" && err !== null) {
+    const maybe = err as { response?: { status?: number } };
+    return maybe.response?.status;
+  }
+  return undefined;
+}
+
 export type ListParams = {
   search?: string;
   page?: number;
@@ -20,6 +29,7 @@ function toQS(params: ListParams = {}): string {
   return `?${q.toString()}`;
 }
 
+/** Superuser list (tenant admin atapata 403 hapa, tumia /me kwao) */
 export async function listTenants(params: ListParams = {}): Promise<PaginatedTenantList> {
   const qs = toQS(params);
   const { data } = await api.get<PaginatedTenantList | TenantDTO[]>(`/api/v1/tenants/${qs}`);
@@ -51,7 +61,7 @@ export async function createTenant(
   return data;
 }
 
-/** PATCH; ikiona logo ni File ⇒ multipart; la sivyo JSON */
+/** PATCH; ikiona logo ni File ⇒ acha Axios aweke boundary (usiweke Content-Type mwenyewe) */
 export async function updateTenant(id: string, body: TenantUpdatePayload): Promise<TenantDTO> {
   const isFile = body.logo instanceof File;
 
@@ -64,7 +74,6 @@ export async function updateTenant(id: string, body: TenantUpdatePayload): Promi
     if (body.secondary_color !== undefined) fd.append("secondary_color", body.secondary_color);
     if (body.logo) fd.append("logo", body.logo);
 
-    // ⚠️ USIWEKE Content-Type hapa; acha Axios a-set boundary
     const { data } = await api.patch<TenantDTO>(`/api/v1/tenants/${id}/`, fd);
     return data;
   }
@@ -81,6 +90,47 @@ export async function updateTenant(id: string, body: TenantUpdatePayload): Promi
 
 export async function deleteTenant(id: string): Promise<void> {
   await api.delete(`/api/v1/tenants/${id}/`);
+}
+
+/** ==== Superuser platform helpers ==== */
+export async function getPlatformTenant(): Promise<TenantDTO> {
+  const { data } = await api.get<TenantDTO>("/api/v1/tenants/platform/");
+  return data;
+}
+
+export async function updatePlatformTenant(body: TenantUpdatePayload): Promise<TenantDTO> {
+  const isFile = body.logo instanceof File;
+  if (isFile) {
+    const fd = new FormData();
+    if (body.name !== undefined) fd.append("name", body.name);
+    if (body.sender_id !== undefined) fd.append("sender_id", body.sender_id);
+    if (body.primary_color !== undefined) fd.append("primary_color", body.primary_color);
+    if (body.secondary_color !== undefined) fd.append("secondary_color", body.secondary_color);
+    if (body.logo) fd.append("logo", body.logo);
+    const { data } = await api.patch<TenantDTO>("/api/v1/tenants/platform/", fd);
+    return data;
+  }
+  const { data } = await api.patch<TenantDTO>("/api/v1/tenants/platform/", {
+    name: body.name,
+    sender_id: body.sender_id,
+    primary_color: body.primary_color,
+    secondary_color: body.secondary_color,
+  });
+  return data;
+}
+
+/** Smart: jaribu /me, ukipata 404 → rudi /platform (superuser) */
+export async function getMeOrPlatform(): Promise<TenantDTO> {
+  try {
+    const { data } = await api.get<TenantDTO>("/api/v1/tenants/me/");
+    return data;
+  } catch (e: unknown) {
+    const st = extractHttpStatus(e);
+    if (st === 404) {
+      return await getPlatformTenant();
+    }
+    throw e;
+  }
 }
 
 export type { TenantDTO, PaginatedTenantList, TenantUpdatePayload } from "./types";

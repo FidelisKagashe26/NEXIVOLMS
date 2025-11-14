@@ -1,3 +1,4 @@
+// src/features/auth/pages/Login.tsx
 import React, { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Eye, EyeOff, Moon, Sun } from "lucide-react";
@@ -7,10 +8,14 @@ import api from "../../../lib/axios";
 import { setActiveTenantId } from "../../tenants/session";
 import { useTheme } from "../../theme/ThemeProvider";
 import { useI18n } from "../../../i18n/useI18n";
+import { useUI } from "@/features/ui";
+import { applyBranding } from "@/features/branding/branding";
 
 type MeResponse = {
   permissions?: string[];
+  effective_permissions?: string[];
   role?: string | null;
+  is_superuser?: boolean;
   tenant?: string | { id?: string } | null;
 };
 
@@ -71,9 +76,10 @@ export default function Login() {
   const { signIn } = useAuth();
   const { setPermissions } = usePermissions();
   const [q] = useSearchParams();
-  const next = q.get("next") || "/";
+  const next = q.get("next") || "/overview";
   const { t } = useI18n("common");
   const { dark } = useTheme();
+  const { withLoader } = useUI();
 
   const [email, setEmail] = useState<string>("");
   const [password, setPassword] = useState<string>("");
@@ -88,40 +94,64 @@ export default function Login() {
     try {
       const saved = localStorage.getItem("login_email");
       if (saved) setEmail(saved);
-    } catch { /* ignore */ }
+    } catch {
+      //
+    }
   }, []);
 
   const submit: React.FormEventHandler<HTMLFormElement> = async (e) => {
     e.preventDefault();
-    setLoading(true);
     setErr(null);
-    try {
-      await signIn(email, password);
 
+    await withLoader(async () => {
+      setLoading(true);
       try {
-        if (remember) localStorage.setItem("login_email", email);
-        else localStorage.removeItem("login_email");
-      } catch { /* ignore */ }
+        // 1) Sign-in → set tokens
+        await signIn(email, password);
 
-      try {
-        const me = await api.get<MeResponse>(ME_ENDPOINT);
-        const perms = Array.isArray(me.data?.permissions) ? me.data.permissions : [];
-        const finalPerms = isTenantAdmin(me.data?.role) ? ["*", ...perms] : perms;
-        setPermissions(finalPerms);
+        // 2) Kumbuka email (optional)
+        try {
+          if (remember) localStorage.setItem("login_email", email);
+          else localStorage.removeItem("login_email");
+        } catch {
+          //
+        }
 
-        const t = me.data?.tenant;
-        const tId = typeof t === "string" ? t : (t?.id ? String(t.id) : null);
-        if (tId) setActiveTenantId(tId);
-      } catch {
-        setPermissions([]);
+        // 3) /me → permissions + tenant
+        try {
+          const { data: me } = await api.get<MeResponse>(ME_ENDPOINT);
+
+          const raw = Array.isArray(me.effective_permissions)
+            ? me.effective_permissions
+            : Array.isArray(me.permissions)
+            ? me.permissions
+            : [];
+
+          const admin = isTenantAdmin(me.role) || me.is_superuser === true;
+          const finalPerms = Array.from(new Set(admin ? ["*", ...raw] : raw));
+          setPermissions(finalPerms);
+
+          const tRaw = me.tenant;
+          const tId = typeof tRaw === "string" ? tRaw : tRaw?.id ? String(tRaw.id) : null;
+          if (tId) setActiveTenantId(tId);
+        } catch {
+          setPermissions([]);
+        }
+
+        // 4) Branding (rangi/logo) kabla ya layout kuonekana
+        await applyBranding();
+
+        // 5) Frame moja ili menus/guards zipate perms mpya
+        await new Promise((r) => requestAnimationFrame(() => r(undefined)));
+
+        // 6) Navigate → Overview au next
+        nav(next, { replace: true });
+      } catch (errUnknown) {
+        setErr(toErrMsg(errUnknown));
+      } finally {
+        setLoading(false);
       }
-
-      nav(next, { replace: true });
-    } catch (eUnknown) {
-      setErr(toErrMsg(eUnknown));
-    } finally {
-      setLoading(false);
-    }
+    }, t("signing_in", "Signing in…"));
   };
 
   return (
@@ -145,7 +175,10 @@ export default function Login() {
         </div>
 
         {err && (
-          <div className="text-red-600 mb-3 text-sm rounded border border-red-200 bg-red-50 dark:bg-red-950/20 dark:border-red-900 px-3 py-2" role="alert">
+          <div
+            className="text-red-600 mb-3 text-sm rounded border border-red-200 bg-red-50 dark:bg-red-950/20 dark:border-red-900 px-3 py-2"
+            role="alert"
+          >
             {err}
           </div>
         )}
@@ -157,7 +190,7 @@ export default function Login() {
               className="border rounded px-3 py-2 bg-white dark:bg-[#11141b] border-gray-300 dark:border-gray-700"
               type="email"
               value={email}
-              onChange={(e)=>setEmail(e.target.value)}
+              onChange={(e) => setEmail(e.target.value)}
               autoComplete="username"
               required
             />
@@ -170,29 +203,25 @@ export default function Login() {
                 className="border rounded-l px-3 py-2 flex-1 bg-white dark:bg-[#11141b] border-gray-300 dark:border-gray-700"
                 type={showPw ? "text" : "password"}
                 value={password}
-                onChange={(e)=>setPassword(e.target.value)}
+                onChange={(e) => setPassword(e.target.value)}
                 autoComplete="current-password"
                 required
               />
               <button
                 type="button"
                 className="border rounded-r px-3 py-2 text-sm bg-gray-50 dark:bg-[#151821] border-gray-300 dark:border-gray-700 inline-flex items-center gap-1"
-                onClick={()=>setShowPw(s=>!s)}
+                onClick={() => setShowPw((s) => !s)}
                 aria-label={showPw ? t("hide_password", "Hide password") : t("show_password", "Show password")}
                 title={showPw ? t("hide_password", "Hide password") : t("show_password", "Show password")}
               >
-                {showPw ? <EyeOff size={16}/> : <Eye size={16}/>}
+                {showPw ? <EyeOff size={16} /> : <Eye size={16} />}
                 <span className="hidden sm:inline">{showPw ? t("hide", "Hide") : t("show", "Show")}</span>
               </button>
             </div>
           </label>
 
           <label className="inline-flex items-center gap-2 text-sm select-none">
-            <input
-              type="checkbox"
-              checked={remember}
-              onChange={(e)=>setRemember(e.target.checked)}
-            />
+            <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
             <span>{t("remember_email", "Remember email")}</span>
           </label>
 

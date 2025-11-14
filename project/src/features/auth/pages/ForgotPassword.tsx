@@ -2,9 +2,11 @@ import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { useI18n } from "../../../i18n/useI18n";
 import api from "../../../lib/axios";
+import { useUI } from "@/features/ui";
 
 export default function ForgotPassword() {
   const { t } = useI18n("common");
+  const { withLoader } = useUI();
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -12,17 +14,19 @@ export default function ForgotPassword() {
 
   const submit: React.FormEventHandler<HTMLFormElement> = async (e) => {
     e.preventDefault();
-    setLoading(true);
     setErr(null);
-    try {
-      // Badili endpoint kadri ya backend yako
-      await api.post("/api/v1/auth/forgot-password", { email });
-      setSent(true);
-    } catch (eUnknown) {
-      setErr(t("forgot_error", "Could not send reset link"));
-    } finally {
-      setLoading(false);
-    }
+
+    await withLoader(async () => {
+      setLoading(true);
+      try {
+        await api.post("/api/v1/auth/forgot-password", { email });
+        setSent(true);
+      } catch {
+        setErr(t("forgot_error", "Could not send reset link"));
+      } finally {
+        setLoading(false);
+      }
+    }, t("sending", "Sending…"));
   };
 
   return (
@@ -42,14 +46,18 @@ export default function ForgotPassword() {
           </div>
         ) : (
           <>
-            {err && <div className="text-red-600 mb-2 text-sm" role="alert">{err}</div>}
+            {err && (
+              <div className="text-red-600 mb-2 text-sm" role="alert">
+                {err}
+              </div>
+            )}
             <label className="grid gap-1 mb-3">
               <span className="text-sm">{t("email", "Email")}</span>
               <input
                 className="border rounded px-3 py-2 bg-white dark:bg-[#11141b] border-gray-300 dark:border-gray-700"
                 type="email"
                 value={email}
-                onChange={(e)=>setEmail(e.target.value)}
+                onChange={(e) => setEmail(e.target.value)}
                 required
               />
             </label>
