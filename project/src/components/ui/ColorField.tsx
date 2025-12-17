@@ -22,7 +22,7 @@ export const ColorField: React.FC<Props> = ({
       <div className="flex items-center gap-2">
         <input
           type="color"
-          className="h-9 w-12 rounded border"
+          className="h-9 w-12 bg-white dark:bg-black dark:border-gray-500 rounded border"
           value={isValidHex(hex) ? hex : "#000000"}
           onChange={(e) => onChange(e.target.value)}
           disabled={disabled}
@@ -31,7 +31,7 @@ export const ColorField: React.FC<Props> = ({
         <input
           type="text"
           name={name}
-          className="flex-1 rounded border px-3 py-2 text-sm"
+          className="flex-1 rounded bg-white dark:bg-gray-900 dark:border-gray-500 border px-3 py-2 text-sm"
           placeholder="#4f46e5"
           value={hex}
           onChange={(e) => onChange(normalizeHex(e.target.value))}

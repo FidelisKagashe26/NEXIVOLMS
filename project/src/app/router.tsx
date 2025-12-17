@@ -30,6 +30,7 @@ const ChangePassword  = safeLazy(() => import("../features/account/pages/ChangeP
 const RolesList = safeLazy(() => import("../features/roles/pages/ListRoles"));
 const NewRole   = safeLazy(() => import("../features/roles/pages/NewRole"));
 const EditRole  = safeLazy(() => import("../features/roles/pages/EditRole"));
+const RoleClientFieldsPage = safeLazy(() => import("../features/clients/pages/RoleClientFieldsPage"));
 
 // ---------- Admin → Users ----------
 const UsersList      = safeLazy(() => import("../features/users/pages/ListUsers"));
@@ -84,6 +85,7 @@ const TrialBalance   = safeLazy(() => import("../features/accounting/trialBalanc
 // ---------- Clients ----------
 const ClientsList = safeLazy(() => import("../features/clients/pages/ListClients"));
 const NewClient   = safeLazy(() => import("../features/clients/pages/NewClient"));
+const ClientKYC   = safeLazy(() => import("../features/clients/pages/ClientKYC"));
 const EditClient  = safeLazy(() => import("../features/clients/pages/EditClient"));
 const ViewClient  = safeLazy(() => import("../features/clients/pages/ViewClient"));
 
@@ -203,15 +205,18 @@ function AppRouterInner() {
           {/* COMPANY / ACCOUNT */}
           <Route path="company/profile" element={<CompanyProfile />} />
           <Route path="company/details" element={<CompanyDetails />} />
+          <Route path="company/branches" element={<BranchesList />} />
           <Route path="platform/branding" element={<PlatformBranding />} />
           <Route path="account/profile" element={<UserProfile />} />
           <Route path="account/password" element={<ChangePassword />} />
+          <Route path="form-roles" element={<RoleClientFieldsPage />} />
 
           {/* ADMIN */}
           <Route path="admin/roles">
             <Route index element={<RolesList />} />
             <Route path="new" element={<NewRole />} />
             <Route path=":id" element={<EditRole />} />
+            
           </Route>
           <Route path="admin/users">
             <Route index element={<UsersList />} />
@@ -241,6 +246,7 @@ function AppRouterInner() {
             <Route path="new" element={<NewClient />} />
             <Route path=":id" element={<ViewClient />} />
             <Route path=":id/edit" element={<EditClient />} />
+            <Route path=":id/kyc" element={<ClientKYC />} />
           </Route>
 
           {/* GROUPS & MEMBERSHIPS */}

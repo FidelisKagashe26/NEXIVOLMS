@@ -34,6 +34,7 @@ const menu: MenuItem[] = [
       { label: "Company Profile", i18nKey: "company_profile", to: "/company/profile", icon: <Settings2 size={14} />, perm: "tenants.change_tenant_details" },
       { label: "Company Details", i18nKey: "company_details", to: "/company/details", icon: <Settings2 size={14} />, perm: "tenants.view_tenants_details" },
       { label: "Platform Branding", i18nKey: "platform_profile", to: "/platform/branding", icon: <Settings2 size={14} />, perm: "tenants.view_tenant" },
+      { label: "Branches", i18nKey: "branches", to: "/company/branches", icon: <Settings2 size={14} />, perm: "tenants.view_branch" },
     ],
   },
 
@@ -46,6 +47,7 @@ const menu: MenuItem[] = [
       { label: "Groups", i18nKey: "groups", to: "/groups", icon: <Blocks size={14} />, perm: "groupsapp.view_group" },
       { label: "Group Memberships", i18nKey: "group_memberships", to: "/group-memberships", icon: <Users size={14} />, perm: "groupsapp.view_groupmembership" },
       { label: "Meetings", i18nKey: "meetings", to: "/meetings", icon: <CalendarClock size={14} />, perm: "groupsapp.view_meeting" },
+      { label: "Form roles", i18nKey: "formRoles", to: "/form-roles", icon: <Settings2 size={14} />, perm: "users.view_role" },
     ],
   },
 

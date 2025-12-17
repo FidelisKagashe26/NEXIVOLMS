@@ -36,7 +36,9 @@ type Me = {
   tenant?: string | { id?: string } | null;
 };
 
-function cn(...p: Array<string | false | null | undefined>) { return p.filter(Boolean).join(" "); }
+function cn(...p: Array<string | false | null | undefined>) {
+  return p.filter(Boolean).join(" ");
+}
 
 function isTenantAdmin(role?: string | null): boolean {
   if (!role) return false;
@@ -125,12 +127,17 @@ function UserMenu(props: { me?: Me; tenant?: TenantHdr | null }) {
         {me?.avatar_url ? (
           <img src={me.avatar_url} alt="avatar" className="h-6 w-6 rounded-full object-cover" />
         ) : (
-          <div className="h-6 w-6 rounded-full grid place-items-center text-xs text-white" style={{ background: "var(--color-primary,#4f46e5)" }}>
+          <div
+            className="h-6 w-6 rounded-full grid place-items-center text-xs text-white"
+            style={{ background: "var(--color-primary,#4f46e5)" }}
+          >
             {initials}
           </div>
         )}
         <span className="hidden sm:inline-block max-w-[160px] truncate">{name}</span>
-        <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden><path d="M6 9l6 6 6-6" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round"/></svg>
+        <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden>
+          <path d="M6 9l6 6 6-6" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" />
+        </svg>
       </button>
 
       {open && (
@@ -153,18 +160,47 @@ function UserMenu(props: { me?: Me; tenant?: TenantHdr | null }) {
 
           <div className="px-3 py-2 flex items-center justify-between gap-2 md:hidden">
             <div className="inline-flex items-center rounded border bg-white dark:bg-[#151821] dark:border-gray-800 text-[12px]">
-              <button className={["px-2 py-1", lang === "en" && "bg-gray-100 dark:bg-white/10 font-medium"].filter(Boolean).join(" ")} onClick={() => setLang("en")} type="button">EN</button>
-              <button className={["px-2 py-1 border-l dark:border-gray-800", lang === "sw" && "bg-gray-100 dark:bg-white/10 font-medium"].filter(Boolean).join(" ")} onClick={() => setLang("sw")} type="button">SW</button>
+              <button
+                className={["px-2 py-1", lang === "en" && "bg-gray-100 dark:bg-white/10 font-medium"].filter(Boolean).join(" ")}
+                onClick={() => setLang("en")}
+                type="button"
+              >
+                EN
+              </button>
+              <button
+                className={["px-2 py-1 border-l dark:border-gray-800", lang === "sw" && "bg-gray-100 dark:bg-white/10 font-medium"]
+                  .filter(Boolean)
+                  .join(" ")}
+                onClick={() => setLang("sw")}
+                type="button"
+              >
+                SW
+              </button>
             </div>
-            <button type="button" onClick={toggleDark} className="inline-flex items-center gap-1 rounded-md border bg-white dark:bg-[#151821] dark:border-gray-800 px-2 py-1 text-[12px]">
-              {dark ? <Moon size={14} /> : <Sun size={14} />}{dark ? "Dark" : "Light"}
+            <button
+              type="button"
+              onClick={toggleDark}
+              className="inline-flex items-center gap-1 rounded-md border bg-white dark:bg-[#151821] dark:border-gray-800 px-2 py-1 text-[12px]"
+            >
+              {dark ? <Moon size={14} /> : <Sun size={14} />}
+              {dark ? "Dark" : "Light"}
             </button>
           </div>
 
           <div className="px-3 pb-2 text-sm">
-            <a href="/account/profile" className="block px-2 py-1 rounded hover:bg-gray-100 dark:hover:bg-white/5">{t("my_profile", "My Profile")}</a>
-            <a href="/account/password" className="block px-2 py-1 rounded hover:bg-gray-100 dark:hover:bg-white/5">{t("change_password", "Change Password")}</a>
-            <button onClick={() => { setOpen(false); void logoutNow(); }} className="w-full text-left block px-2 py-1 rounded hover:bg-gray-100 dark:hover:bg-white/5">
+            <a href="/account/profile" className="block px-2 py-1 rounded hover:bg-gray-100 dark:hover:bg-white/5">
+              {t("my_profile", "My Profile")}
+            </a>
+            <a href="/account/password" className="block px-2 py-1 rounded hover:bg-gray-100 dark:hover:bg-white/5">
+              {t("change_password", "Change Password")}
+            </a>
+            <button
+              onClick={() => {
+                setOpen(false);
+                void logoutNow();
+              }}
+              className="w-full text-left block px-2 py-1 rounded hover:bg-gray-100 dark:hover:bg-white/5"
+            >
               {t("logout", "Logout")}
             </button>
           </div>
@@ -208,13 +244,38 @@ function CircleLogo({ tenant, size = 112 }: { tenant?: TenantHdr | null; size?: 
       {src ? (
         <img src={src} alt="logo" className="max-h-[88%] max-w-[88%] object-contain" draggable={false} />
       ) : (
-        <span ref={textRef} className="font-semibold leading-none whitespace-nowrap" style={{ transform: `scale(${scale})`, transformOrigin: "center", color: "var(--color-primary,#4f46e5)" }}>
+        <span
+          ref={textRef}
+          className="font-semibold leading-none whitespace-nowrap"
+          style={{ transform: `scale(${scale})`, transformOrigin: "center", color: "var(--color-primary,#4f46e5)" }}
+        >
           {text}
         </span>
       )}
     </div>
   );
 }
+
+/** CSS ya scrollbar ya sidebar (thin + secondary color) */
+const SCROLLBAR_CSS = `
+  .sidebar-scroll {
+    scrollbar-width: thin;                 /* Firefox */
+    scrollbar-color: var(--color-secondary,#06b6d4) transparent; /* thumb | track */
+  }
+  .sidebar-scroll::-webkit-scrollbar {
+    width: 6px; height: 6px;               /* Chrome/Edge/Safari */
+  }
+  .sidebar-scroll::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .sidebar-scroll::-webkit-scrollbar-thumb {
+    background: var(--color-secondary,#06b6d4);
+    border-radius: 9999px;
+  }
+  .sidebar-scroll::-webkit-scrollbar-thumb:hover {
+    filter: brightness(0.95);
+  }
+`;
 
 export default function AppShell() {
   const [open, setOpen] = React.useState(false);
@@ -273,20 +334,27 @@ export default function AppShell() {
     });
 
     const t = me.tenant;
-    const tId = typeof t === "string" ? t : (t?.id ? String(t.id) : null);
+    const tId = typeof t === "string" ? t : t?.id ? String(t.id) : null;
     if (tId) {
       const cur = getActiveTenantId();
       if (!cur || cur !== tId) {
-        try { setActiveTenantId(tId); } catch { /* ignore */ }
+        try {
+          setActiveTenantId(tId);
+        } catch {
+          /* ignore */
+        }
       }
     }
   }, [meQ.data, setPermissions]);
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-[#0b0b0e] text-slate-900 dark:text-slate-200">
+      {/* ⬇️ Styles zetu za scrollbar (thin + secondary color) */}
+      <style id="sidebar-scrollbar-styles">{SCROLLBAR_CSS}</style>
+
       <GlobalLoaderBar />
 
-      {/* SIDEBAR — tz-juu ya header ili isizuiliwe */}
+      {/* SIDEBAR — juu ya header ili isizuiliwe */}
       <aside
         className={[
           "fixed inset-y-0 left-0 w-64 border-r transition-transform flex flex-col text-white",
@@ -299,7 +367,8 @@ export default function AppShell() {
           <CircleLogo tenant={tenant} />
         </div>
         <div className="h-px mx-3" style={{ background: "rgba(255,255,255,0.18)" }} />
-        <div className="flex-1 overflow-y-auto pt-1 pb-2">
+        {/* ⬇️ Hapa ndipo tunaweka class ya scrollbar */}
+        <div className="flex-1 overflow-y-auto pt-1 pb-2 sidebar-scroll">
           <Sidebar onNavigate={() => setOpen(false)} />
         </div>
       </aside>

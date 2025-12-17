@@ -1,9 +1,22 @@
-// src/features/groups/components/GroupForm.tsx
 import React, { useMemo, useState } from "react";
 import { Input } from "../../../components/ui/Input";
 import { Button } from "../../../components/ui/Button";
 import type { GroupCreate } from "../types";
 import { getActiveTenantId } from "../../tenants/session";
+import { useI18n } from "@/i18n/useI18n";
+
+/* theme */
+function cssVar(name: string, fallback: string) {
+  if (typeof document === "undefined") return fallback;
+  const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  return v || fallback;
+}
+const PRIMARY = cssVar("--color-primary", "#4f46e5");
+
+const toneInput =
+  "bg-white text-gray-900 border-gray-300 placeholder-gray-400 " +
+  "dark:bg-[#0f1115] dark:text-gray-100 dark:border-gray-700 dark:placeholder-gray-500 " +
+  "focus:outline-none focus:ring-2 focus:ring-offset-0";
 
 interface Props {
   initial?: GroupCreate;
@@ -14,80 +27,75 @@ interface Props {
 const defaults: GroupCreate = { code: "", name: "", tenant: null };
 
 const GroupForm: React.FC<Props> = ({ initial, onSubmit, submitting }) => {
-  // Read the currently active tenant from session (Tenant Admin should have this)
+  const { t } = useI18n("common");
   const activeTenantId = useMemo(() => getActiveTenantId() ?? null, []);
   const [v, setV] = useState<GroupCreate>({
     ...defaults,
     ...(initial ?? {}),
-    // Prefer initial.tenant if provided; otherwise inject active tenant
     tenant: (initial?.tenant ?? activeTenantId) as GroupCreate["tenant"],
   });
 
   const set = <K extends keyof GroupCreate>(k: K, val: GroupCreate[K]) =>
     setV((s) => ({ ...s, [k]: val }));
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-
-    // Ensure tenant is filled at submit time as a final safeguard
-    const payload: GroupCreate = {
-      ...v,
-      tenant: (v.tenant ?? activeTenantId ?? null) as GroupCreate["tenant"],
-    };
-
-    // If your API requires tenant (UUID) strictly, guard here:
+    const payload: GroupCreate = { ...v, tenant: (v.tenant ?? activeTenantId ?? null) as GroupCreate["tenant"] };
     if (!payload.tenant) {
-      // You can swap this with your toast system
-      alert("No active tenant selected. Please choose a tenant first.");
+      alert(t("no_active_tenant") || "No active tenant selected. Please choose a tenant first.");
       return;
     }
-
     await onSubmit(payload);
-  };
+  }
 
-  const isTenantFixed = Boolean(activeTenantId); // Tenant Admin path
+  const isTenantFixed = Boolean(activeTenantId);
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      {/* Show which tenant will be used when it's fixed (Tenant Admin) */}
       {isTenantFixed && (
         <>
-          {/* Hidden input so devtools/forms also carry tenant */}
           <input type="hidden" name="tenant" value={activeTenantId ?? ""} />
-          <div className="text-xs rounded-md border px-3 py-2 bg-gray-50">
+          <div className="text-xs rounded-md border px-3 py-2 bg-gray-50 dark:bg-[#0f1115] dark:border-gray-700">
             <span className="font-medium">Tenant:</span>{" "}
             <span className="opacity-80">{activeTenantId}</span>
           </div>
         </>
       )}
 
-      {/* If no active tenant (e.g., Superadmin without selection), allow manual entry */}
       {!isTenantFixed && (
         <Input
-          label="Tenant ID (UUID)"
+          label={t("tenant_id") || "Tenant ID (UUID)"}
           value={v.tenant ?? ""}
           onChange={(e) => set("tenant", (e.target.value || null) as GroupCreate["tenant"])}
           required
+          className={toneInput}
         />
       )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Input
-          label="Code"
+          label={t("code") || "Code"}
           value={v.code}
           onChange={(e) => set("code", e.target.value)}
           required
+          className={toneInput}
         />
         <Input
-          label="Name"
+          label={t("name") || "Name"}
           value={v.name}
           onChange={(e) => set("name", e.target.value)}
           required
+          className={toneInput}
         />
       </div>
 
-      <Button type="submit" disabled={submitting}>
-        {submitting ? "Saving…" : "Save"}
+      <Button
+        type="submit"
+        disabled={submitting}
+        className="text-white"
+        style={{ background: PRIMARY }}
+      >
+        {submitting ? (t("saving") || "Saving…") : (t("save") || "Save")}
       </Button>
     </form>
   );

@@ -1,8 +1,15 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { listTenants, deleteTenant } from "../api";
 import type { Tenant } from "../types";
 import { Link, useNavigate } from "react-router-dom";
 import Pagination from "../../../components/common/Pagination";
+import { useI18n } from "@/i18n/useI18n";
+
+function cssVar(name: string, fallback: string) {
+  if (typeof document === "undefined") return fallback;
+  const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  return v || fallback;
+}
 
 function extractErrorMessage(err: unknown, fallback = "Failed to load"): string {
   if (typeof err === "object" && err !== null && "response" in err) {
@@ -18,6 +25,10 @@ function extractErrorMessage(err: unknown, fallback = "Failed to load"): string 
 
 export default function ListTenants() {
   const nav = useNavigate();
+  const { t } = useI18n("tenants");
+
+  const primary = useMemo(() => cssVar("--color-primary", "#4f46e5"), []);
+
   const [rows, setRows] = useState<Tenant[]>([]);
   const [count, setCount] = useState(0);
   const [page, setPage] = useState(1);
@@ -25,6 +36,12 @@ export default function ListTenants() {
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
+
+  const inputCls =
+    "border rounded px-3 py-2 text-sm " +
+    "bg-white text-gray-900 border-gray-300 placeholder-gray-400 " +
+    "focus:outline-none focus:ring-2 focus:ring-offset-0 " +
+    "dark:bg-[#0f1115] dark:text-gray-100 dark:border-gray-700 dark:placeholder-gray-500";
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -40,12 +57,10 @@ export default function ListTenants() {
     }
   }, [page, limit, search]);
 
-  useEffect(() => {
-    void load();
-  }, [load]);
+  useEffect(() => { void load(); }, [load]);
 
   const onDelete = async (id: string) => {
-    if (!confirm("Delete this tenant?")) return;
+    if (!confirm(t("confirm_delete_tenant"))) return;
     await deleteTenant(id);
     void load();
   };
@@ -56,62 +71,72 @@ export default function ListTenants() {
     void load();
   };
 
-  if (loading) return <div>Loading…</div>;
+  if (loading) return <div>{t("loading")}</div>;
   if (err) return <div className="text-red-600 text-sm">{err}</div>;
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold">Tenants</h1>
+      <div className="flex items-center justify-between gap-3 flex-wrap">
+        <h1 className="text-xl font-semibold">{t("tenants_title")}</h1>
         <div className="flex items-center gap-2">
           <form onSubmit={onSearch} className="flex items-center gap-2">
             <input
-              className="border rounded px-3 py-2 text-sm"
-              placeholder="Search…"
+              className={inputCls}
+              placeholder={t("search_placeholder")}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
-            <button className="px-3 py-2 border rounded" type="submit">
-              Search
+            <button
+              className="px-3 py-2 rounded text-white"
+              style={{ background: primary }}
+              type="submit"
+            >
+              {t("search")}
             </button>
           </form>
           <button
-            className="px-3 py-2 rounded bg-slate-900 text-white"
+            className="px-3 py-2 rounded text-white"
+            style={{ background: primary }}
             onClick={() => nav("new")}
           >
-            New Tenant
+            {t("new_tenant")}
           </button>
         </div>
       </div>
 
-      <div className="bg-white border rounded-xl overflow-hidden">
+      <div className="border rounded-xl overflow-hidden bg-white dark:bg-[#0b0e13] dark:border-gray-700">
         <table className="min-w-full text-sm">
-          <thead className="bg-gray-50">
+          <thead className="bg-gray-50 dark:bg-[#0f1115]">
             <tr className="text-left">
-              <th className="px-3 py-2">Name</th>
-              <th className="px-3 py-2">Code</th>
-              <th className="px-3 py-2">Sender ID</th>
-              <th className="px-3 py-2 w-40">Actions</th>
+              <th className="px-3 py-2 w-14">#</th>
+              <th className="px-3 py-2">{t("name")}</th>
+              <th className="px-3 py-2">{t("code")}</th>
+              <th className="px-3 py-2">{t("sender_id")}</th>
+              <th className="px-3 py-2 w-44">{t("actions")}</th>
             </tr>
           </thead>
           <tbody>
-            {rows.map((r) => (
-              <tr key={r.id} className="border-t">
+            {rows.map((r, idx) => (
+              <tr key={r.id} className="border-t dark:border-gray-700">
+                <td className="px-3 py-2">{(page - 1) * limit + idx + 1}</td>
                 <td className="px-3 py-2">{r.name}</td>
                 <td className="px-3 py-2">{r.code}</td>
-                <td className="px-3 py-2">
-                  {r.sender_id || <span className="text-gray-400">—</span>}
-                </td>
+                <td className="px-3 py-2">{r.sender_id || <span className="text-gray-400">—</span>}</td>
                 <td className="px-3 py-2">
                   <div className="flex gap-2">
-                    <Link to={r.id} className="px-2 py-1 border rounded">
-                      Edit
+                    <Link
+                      to={r.id}
+                      className="px-2 py-1 rounded text-white"
+                      style={{ background: primary }}
+                    >
+                      {t("edit")}
                     </Link>
                     <button
                       onClick={() => onDelete(r.id)}
-                      className="px-2 py-1 border rounded text-red-700"
+                      className="px-2 py-1 rounded text-white"
+                      style={{ background: "#b91c1c" }}
                     >
-                      Delete
+                      {t("delete")}
                     </button>
                   </div>
                 </td>
@@ -119,8 +144,8 @@ export default function ListTenants() {
             ))}
             {!rows.length && (
               <tr>
-                <td className="px-3 py-6 text-center text-gray-500" colSpan={4}>
-                  No tenants
+                <td className="px-3 py-6 text-center text-gray-500" colSpan={5}>
+                  {t("no_tenants")}
                 </td>
               </tr>
             )}
