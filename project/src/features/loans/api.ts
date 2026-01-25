@@ -1,4 +1,12 @@
 import api from '../../lib/axios';
+import type {
+  LoanCreate,
+  LoanUpdate,
+  ApprovePayload,
+  DisbursePayload,
+  RepayPayload,
+  ArrearsItem,
+} from "./types";
 
 /** Helper ya kujenga querystring bila qs */
 function toQuery(params?: Record<string, unknown>): string {
@@ -33,13 +41,26 @@ export async function getLoan(id: string) {
   return res.data;
 }
 
-export async function createLoan(body: unknown) {
-  const res = await api.post(`/api/v1/loans/`, body);
+function cleanLoanPayload<T extends Record<string, unknown>>(body: T): T {
+  const payload = { ...body };
+  // Normalize empty strings to null where backend expects nullable fields
+  for (const key of ["branch", "client", "group", "start_date"]) {
+    if (payload[key] === "") payload[key] = null;
+  }
+  if (payload.code === "") delete payload.code;
+  if (Array.isArray(payload.guarantors) && payload.guarantors.length === 0) {
+    delete payload.guarantors;
+  }
+  return payload;
+}
+
+export async function createLoan(body: LoanCreate) {
+  const res = await api.post(`/api/v1/loans/`, cleanLoanPayload(body));
   return res.data;
 }
 
-export async function updateLoan(id: string, body: unknown) {
-  const res = await api.put(`/api/v1/loans/${id}/`, body);
+export async function updateLoan(id: string, body: LoanUpdate) {
+  const res = await api.put(`/api/v1/loans/${id}/`, cleanLoanPayload(body));
   return res.data;
 }
 
@@ -55,7 +76,7 @@ export async function getSchedule(id: string) {
 
 /** Arrears listing (global) */
 export async function getArrears(params: Record<string, unknown> = {}) {
-  const res = await api.get(`/api/v1/loans/arrears/${toQuery(params)}`);
+  const res = await api.get<ArrearsItem[]>(`/api/v1/loans/arrears/${toQuery(params)}`);
   return res.data;
 }
 
@@ -67,15 +88,15 @@ export async function accruePenalties(as_of?: string) {
 }
 
 /** Optional: actions kwa loan moja (kama API yako inazo) */
-export async function approveLoan(id: string, payload: unknown = {}) {
+export async function approveLoan(id: string, payload: ApprovePayload = {}) {
   const res = await api.post(`/api/v1/loans/${id}/approve/`, payload);
   return res.data;
 }
-export async function disburseLoan(id: string, payload: { happened_on: string; amount?: string }) {
+export async function disburseLoan(id: string, payload: DisbursePayload) {
   const res = await api.post(`/api/v1/loans/${id}/disburse/`, payload);
   return res.data;
 }
-export async function repayLoan(id: string, payload: { happened_on: string; amount: string }) {
+export async function repayLoan(id: string, payload: RepayPayload) {
   const res = await api.post(`/api/v1/loans/${id}/repay/`, payload);
   return res.data;
 }

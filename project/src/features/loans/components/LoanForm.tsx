@@ -1,6 +1,7 @@
 import React, { useState } from "react";
-import { Input } from "../../../components/ui/Input";
 import { Button } from "../../../components/ui/Button";
+import LoanBasicsForm from "./LoanBasicsForm";
+import LoanGuarantorsForm from "./LoanGuarantorsForm";
 import type { LoanCreate } from "../types";
 import { useI18n } from "@/i18n/useI18n";
 
@@ -18,28 +19,41 @@ const defaults: LoanCreate = {
   product: "",
   principal: "0.00",
   term: 12,
-  start_date: "",
+  start_date: null,
   guarantors: []
 };
 
 const LoanForm: React.FC<Props> = ({ initial, onSubmit, submitting }) => {
   const { t } = useI18n("common");
   const [values, setValues] = useState<LoanCreate>({ ...defaults, ...(initial ?? {}) });
-  const set = <K extends keyof LoanCreate>(k: K, v: LoanCreate[K]) => setValues((s) => ({ ...s, [k]: v }));
+
+  const hasBorrower = Boolean(values.client) || Boolean(values.group);
+  const hasProduct = Boolean(values.product);
+  const principal = Number(values.principal);
+  const hasPrincipal = Number.isFinite(principal) && principal > 0;
+  const hasTerm = values.term > 0;
+  const needsGuarantors = Boolean(values.client) && !values.group;
+  const hasGuarantors = !needsGuarantors || (values.guarantors ?? []).length > 0;
+  const canSubmit = hasBorrower && hasProduct && hasPrincipal && hasTerm && hasGuarantors;
 
   return (
-    <form onSubmit={(e) => { e.preventDefault(); void onSubmit(values); }} className="space-y-4">
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <Input label={`${t("code") ?? "Code"} (${t("optional") ?? "optional"})`} value={values.code ?? ""} onChange={(e) => set("code", e.target.value || undefined)} />
-        <Input label={`${t("product")} ID (UUID)`} value={values.product} onChange={(e) => set("product", e.target.value)} required />
-        <Input label={`Branch ID (UUID ${t("optional") ?? "optional"})`} value={values.branch ?? ""} onChange={(e) => set("branch", e.target.value || null)} />
-        <Input label={`Client ID (UUID ${t("optional") ?? "optional"})`} value={values.client ?? ""} onChange={(e) => set("client", e.target.value || null)} />
-        <Input label={`Group ID (UUID ${t("optional") ?? "optional"})`} value={values.group ?? ""} onChange={(e) => set("group", e.target.value || null)} />
-        <Input label={t("principal")} value={values.principal} onChange={(e) => set("principal", e.target.value)} required />
-        <Input label={`${t("term")} (#)`} type="number" value={values.term} onChange={(e) => set("term", Number(e.target.value) || 0)} required />
-        <Input label={t("start")} type="date" value={values.start_date ?? ""} onChange={(e) => set("start_date", e.target.value)} />
-      </div>
-      <Button type="submit" disabled={submitting}>{submitting ? t("saving") : t("save")}</Button>
+    <form onSubmit={(e) => { e.preventDefault(); void onSubmit(values); }} className="space-y-6">
+      <LoanBasicsForm value={values} onChange={setValues} />
+
+      {needsGuarantors ? (
+        <LoanGuarantorsForm
+          value={values.guarantors ?? []}
+          onChange={(guarantors) => setValues((s) => ({ ...s, guarantors }))}
+        />
+      ) : (
+        <div className="text-sm text-gray-600 dark:text-gray-300">
+          {t("loan_no_guarantor_required") || "Guarantors are required only for individual loans."}
+        </div>
+      )}
+
+      <Button type="submit" disabled={submitting || !canSubmit} className="text-white">
+        {submitting ? t("saving") : t("save")}
+      </Button>
     </form>
   );
 };

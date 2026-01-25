@@ -1,34 +1,26 @@
+// clients/forms/ClientDocumentsForm.tsx
 import React, { useMemo, useState } from "react";
 import { Input } from "../../../components/ui/Input";
 import { Select } from "../../../components/ui/Select";
 import type {
-  ClientKYCUpsert,
+  ClientKYCUpsertPayload,
   KYCProfilePayload,
   GovernmentIDType,
   GovernmentIDDTO,
   GovernmentIDTextPayload,
-  GovernmentIDMultipartPayload,
+  GovernmentIDCreatePayload,
   GovernmentIDUpdatePayload,
   EducationLevel,
 } from "../types";
 import { useI18n } from "@/i18n/useI18n";
-import {
-  createGovernmentID,
-  updateGovernmentID,
-  deleteGovernmentID,
-} from "../api";
+import { createGovernmentID, patchGovernmentID, deleteGovernmentID } from "../api";
 
 type Props = {
-  value: ClientKYCUpsert;
-  onChange(next: ClientKYCUpsert): void;
+  value: ClientKYCUpsertPayload;
+  onChange(next: ClientKYCUpsertPayload): void;
 
-  /** Ukiweka clientId, component ita-enable uploads za photo/signature kupitia /government-ids/ */
   clientId?: string;
-
-  /** IDs zilizopo server (kwa kuonyesha photo_url/signature_url na kufanya update/delete kwa usahihi) */
   existingGovernmentIDs?: GovernmentIDDTO[];
-
-  /** Callback uki-upload/delete ili parent ifanye refetch */
   onGovernmentIDsChanged?: () => void;
 };
 
@@ -72,17 +64,12 @@ export default function ClientDocumentsForm({
 
   const serverMap = useMemo(() => {
     const m = new Map<string, GovernmentIDDTO>();
-    (existingGovernmentIDs ?? []).forEach((g) =>
-      m.set(keyOf(g.id_type, g.id_number), g),
-    );
+    (existingGovernmentIDs ?? []).forEach((g) => m.set(keyOf(g.id_type, g.id_number), g));
     return m;
   }, [existingGovernmentIDs]);
 
   const setKYC = (patch: Partial<KYCProfilePayload>) => {
-    onChange({
-      ...value,
-      kyc_profile: { ...(value.kyc_profile ?? {}), ...patch },
-    });
+    onChange({ ...value, kyc_profile: { ...(value.kyc_profile ?? {}), ...patch } });
   };
 
   const setIDs = (next: GovernmentIDTextPayload[]) => {
@@ -90,10 +77,7 @@ export default function ClientDocumentsForm({
   };
 
   const addID = () => {
-    setIDs([
-      ...ids,
-      { id_type: "NIDA", id_number: "", is_primary: ids.length === 0 },
-    ]);
+    setIDs([...ids, { id_type: "NIDA", id_number: "", is_primary: ids.length === 0 }]);
   };
 
   const updateID = (i: number, patch: Partial<GovernmentIDTextPayload>) => {
@@ -103,10 +87,7 @@ export default function ClientDocumentsForm({
   };
 
   const setPrimary = (i: number, isPrimary: boolean) => {
-    const next = ids.map((g, idx) => ({
-      ...g,
-      is_primary: idx === i ? isPrimary : false,
-    }));
+    const next = ids.map((g, idx) => ({ ...g, is_primary: idx === i ? isPrimary : false }));
     if (next.length && !next.some((x) => x.is_primary)) next[0].is_primary = true;
     setIDs(next);
   };
@@ -116,6 +97,7 @@ export default function ClientDocumentsForm({
     const k = keyOf(item.id_type, item.id_number);
     const serverRow = serverMap.get(k);
 
+    // delete server row (optional) if exists
     if (clientId && serverRow?.id) {
       try {
         setError("");
@@ -130,31 +112,32 @@ export default function ClientDocumentsForm({
     }
 
     const next = ids.filter((_, idx) => idx !== i);
-    if (next.length && !next.some((x) => x.is_primary)) {
-      next[0] = { ...next[0], is_primary: true };
-    }
+    if (next.length && !next.some((x) => x.is_primary)) next[0] = { ...next[0], is_primary: true };
     setIDs(next);
   };
 
-  /**
-   * Upload/remove photo/signature:
-   * - If server row exists => PATCH /government-ids/{id}/
-   * - If not exists yet => POST /government-ids/ (creates row and uploads file)
-   */
-  const upsertIdMedia = async (
-    item: GovernmentIDTextPayload,
-    patch: GovernmentIDUpdatePayload,
-  ) => {
+  const upsertIdMedia = async (item: GovernmentIDTextPayload, patch: GovernmentIDUpdatePayload) => {
     if (!clientId) {
       setError(t("save_client_first") || "Save client first to upload images.");
       return;
     }
 
-    const k = keyOf(item.id_type, item.id_number);
-    if (!item.id_number?.trim()) {
+    const idNumber = (item.id_number || "").trim();
+    const k = keyOf(item.id_type, idNumber);
+
+    if (!idNumber) {
       setError(t("id_number_required") || "ID number is required.");
       return;
     }
+
+    const hasAction =
+      !!patch.photo ||
+      !!patch.signature ||
+      !!patch.remove_photo ||
+      !!patch.remove_signature ||
+      typeof patch.is_primary === "boolean";
+
+    if (!hasAction) return;
 
     try {
       setError("");
@@ -163,16 +146,19 @@ export default function ClientDocumentsForm({
       const existing = serverMap.get(k);
 
       if (existing?.id) {
-        await updateGovernmentID(existing.id, patch);
+        // PATCH supports remove_* flags
+        await patchGovernmentID(existing.id, patch);
       } else {
-        const payload: GovernmentIDMultipartPayload = {
+        // CREATE does NOT accept remove_* flags
+        const createPayload: GovernmentIDCreatePayload = {
           client: clientId,
           id_type: item.id_type,
-          id_number: item.id_number.trim(),
+          id_number: idNumber,
           is_primary: !!item.is_primary,
-          ...patch,
+          photo: patch.photo ?? null,
+          signature: patch.signature ?? null,
         };
-        await createGovernmentID(payload);
+        await createGovernmentID(createPayload);
       }
 
       onGovernmentIDsChanged?.();
@@ -188,11 +174,8 @@ export default function ClientDocumentsForm({
 
   return (
     <div className="space-y-6">
-      {/* KYC Profile (TEXT ONLY) */}
       <div className="space-y-3">
-        <div className="font-semibold text-sm">
-          {t("kyc_profile") || "KYC Profile"}
-        </div>
+        <div className="font-semibold text-sm">{t("kyc_profile") || "KYC Profile"}</div>
 
         <div className="grid sm:grid-cols-3 gap-4">
           <Input
@@ -225,12 +208,8 @@ export default function ClientDocumentsForm({
           />
           <Select
             label={t("education_level") || "Education level"}
-            value={kyc.education_level ?? ""}
-            onChange={(e) =>
-              setKYC({
-                education_level: (e.target.value || undefined) as KYCProfilePayload["education_level"],
-              })
-            }
+            value={(kyc.education_level as string) ?? ""}
+            onChange={(e) => setKYC({ education_level: e.target.value as EducationLevel | "" })}
             options={edu}
           />
         </div>
@@ -252,13 +231,7 @@ export default function ClientDocumentsForm({
           <Input
             label={t("expected_monthly_turnover") || "Expected monthly turnover"}
             value={kyc.expected_monthly_turnover ?? ""}
-            onChange={(e) =>
-              setKYC({
-                expected_monthly_turnover: e.target.value.trim()
-                  ? e.target.value
-                  : null,
-              })
-            }
+            onChange={(e) => setKYC({ expected_monthly_turnover: e.target.value.trim() ? e.target.value : null })}
           />
 
           <label className="flex items-center gap-2 text-sm mt-2">
@@ -278,11 +251,8 @@ export default function ClientDocumentsForm({
         </div>
       </div>
 
-      {/* Government IDs */}
       <div className="space-y-2">
-        <div className="font-semibold text-sm">
-          {t("government_ids") || "Government IDs"}
-        </div>
+        <div className="font-semibold text-sm">{t("government_ids") || "Government IDs"}</div>
 
         {error && <div className="text-sm text-red-600">{error}</div>}
 
@@ -293,17 +263,12 @@ export default function ClientDocumentsForm({
             const busy = busyKey === k;
 
             return (
-              <div
-                key={`${k}-${i}`}
-                className="border rounded p-3 bg-white dark:bg-[#0f1115] dark:border-gray-800"
-              >
+              <div key={`${k}-${i}`} className="border rounded p-3 bg-white dark:bg-[#0f1115] dark:border-gray-800">
                 <div className="grid sm:grid-cols-5 gap-3 items-end">
                   <Select
                     label={t("id_type") || "ID type"}
                     value={g.id_type}
-                    onChange={(e) =>
-                      updateID(i, { id_type: e.target.value as GovernmentIDType })
-                    }
+                    onChange={(e) => updateID(i, { id_type: e.target.value as GovernmentIDType })}
                     options={idTypeOptions}
                   />
 
@@ -323,9 +288,7 @@ export default function ClientDocumentsForm({
                   </label>
 
                   <div className="text-xs text-gray-500 dark:text-gray-400 sm:col-span-2">
-                    {serverRow?.photo_url
-                      ? t("photo_uploaded") || "Photo: uploaded"
-                      : t("photo_none") || "Photo: —"}
+                    {serverRow?.photo_url ? t("photo_uploaded") || "Photo: uploaded" : t("photo_none") || "Photo: —"}
                     {" · "}
                     {serverRow?.signature_url
                       ? t("signature_uploaded") || "Signature: uploaded"
@@ -333,7 +296,6 @@ export default function ClientDocumentsForm({
                   </div>
                 </div>
 
-                {/* Upload controls (only if clientId provided) */}
                 {clientId && (
                   <div className="grid sm:grid-cols-4 gap-3 mt-3 items-end">
                     <label className="text-sm text-gray-700 dark:text-gray-200">
@@ -343,9 +305,12 @@ export default function ClientDocumentsForm({
                         accept="image/*"
                         className="block mt-1"
                         disabled={busy}
-                        onChange={(e) =>
-                          upsertIdMedia(g, { photo: e.target.files?.[0] ?? null })
-                        }
+                        onChange={async (e) => {
+                          const file = e.currentTarget.files?.[0] ?? null;
+                          e.currentTarget.value = "";
+                          if (!file) return;
+                          await upsertIdMedia(g, { photo: file });
+                        }}
                       />
                     </label>
 
@@ -356,9 +321,12 @@ export default function ClientDocumentsForm({
                         accept="image/*"
                         className="block mt-1"
                         disabled={busy}
-                        onChange={(e) =>
-                          upsertIdMedia(g, { signature: e.target.files?.[0] ?? null })
-                        }
+                        onChange={async (e) => {
+                          const file = e.currentTarget.files?.[0] ?? null;
+                          e.currentTarget.value = "";
+                          if (!file) return;
+                          await upsertIdMedia(g, { signature: file });
+                        }}
                       />
                     </label>
 

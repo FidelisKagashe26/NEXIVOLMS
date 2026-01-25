@@ -2,7 +2,7 @@ import React from "react";
 import { useParams, Link } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { getClient, upsertClientKYC } from "../api";
-import type { ClientDTO, ClientKYCUpsert, KYCProfilePayload, EducationLevel } from "../types";
+import type { ClientDTO, KYCProfilePayload, EducationLevel } from "../types";
 import { Button } from "../../../components/ui/Button";
 import { useI18n } from "@/i18n/useI18n";
 
@@ -12,6 +12,9 @@ function cssVar(name: string, fallback: string) {
   return v || fallback;
 }
 const PRIMARY = cssVar("--color-primary", "#4f46e5");
+
+// Infer payload type from api function (no need ClientKYCUpsert export)
+type UpsertPayload = Parameters<typeof upsertClientKYC>[1];
 
 type ClientWithKYC = ClientDTO & {
   kyc_profile?: Partial<KYCProfilePayload> | null;
@@ -42,28 +45,20 @@ export default function ClientKYC() {
   });
 
   const upsertMut = useMutation({
-    mutationFn: (payload: ClientKYCUpsert) => upsertClientKYC(id!, payload),
+    mutationFn: (payload: UpsertPayload) => upsertClientKYC(id!, payload),
     onSuccess: async () => {
       await qc.invalidateQueries({ queryKey: ["client", id] });
     },
   });
 
   if (!id) {
-    return (
-      <div className="text-red-600 text-sm">
-        {t("invalid_id") || "Invalid client ID"}
-      </div>
-    );
+    return <div className="text-red-600 text-sm">{t("invalid_id") || "Invalid client ID"}</div>;
   }
 
   if (isLoading || !data) return <div>{t("loading") || "Loading…"}</div>;
 
   if (isError) {
-    return (
-      <div className="text-sm text-red-600">
-        {t("load_failed") || "Load failed"}.
-      </div>
-    );
+    return <div className="text-sm text-red-600">{t("load_failed") || "Load failed"}.</div>;
   }
 
   const displayName =
@@ -91,7 +86,7 @@ export default function ClientKYC() {
       education_level,
     };
 
-    const payload: ClientKYCUpsert = { kyc_profile: kyc };
+    const payload = { kyc_profile: kyc } as UpsertPayload;
     upsertMut.mutate(payload);
   };
 
@@ -108,11 +103,7 @@ export default function ClientKYC() {
         </div>
 
         <Link to={`/clients/${id}`}>
-          <Button
-            variant="outline"
-            className="border-current text-xs sm:text-sm"
-            style={{ color: PRIMARY }}
-          >
+          <Button variant="outline" className="border-current text-xs sm:text-sm" style={{ color: PRIMARY }}>
             {t("back") || "Back"}
           </Button>
         </Link>
@@ -122,11 +113,7 @@ export default function ClientKYC() {
         <h2 className="font-medium mb-2">{t("kyc_profile") || "KYC Profile"}</h2>
 
         <form onSubmit={onSubmitKycProfile} className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <Field
-            name="bank_name"
-            label={t("bank_name") || "Bank Name"}
-            defaultValue={existingKyc.bank_name ?? ""}
-          />
+          <Field name="bank_name" label={t("bank_name") || "Bank Name"} defaultValue={existingKyc.bank_name ?? ""} />
           <Field
             name="account_name"
             label={t("account_name") || "Account Name"}
@@ -137,11 +124,7 @@ export default function ClientKYC() {
             label={t("account_number") || "Account Number"}
             defaultValue={existingKyc.account_number ?? ""}
           />
-          <Field
-            name="post_code"
-            label={t("post_code") || "Post Code"}
-            defaultValue={existingKyc.post_code ?? ""}
-          />
+          <Field name="post_code" label={t("post_code") || "Post Code"} defaultValue={existingKyc.post_code ?? ""} />
           <Field
             name="postal_address"
             label={t("postal_address") || "Postal Address"}
@@ -149,9 +132,7 @@ export default function ClientKYC() {
           />
 
           <label className="block">
-            <span className="block text-sm mb-1">
-              {t("education_level") || "Education Level"}
-            </span>
+            <span className="block text-sm mb-1">{t("education_level") || "Education Level"}</span>
             <select
               name="education_level"
               defaultValue={(existingKyc.education_level as string) ?? ""}
@@ -165,11 +146,7 @@ export default function ClientKYC() {
             </select>
           </label>
 
-          <Field
-            name="occupation"
-            label={t("occupation") || "Occupation"}
-            defaultValue={existingKyc.occupation ?? ""}
-          />
+          <Field name="occupation" label={t("occupation") || "Occupation"} defaultValue={existingKyc.occupation ?? ""} />
 
           <div className="md:col-span-2 flex items-center gap-2">
             <Button
@@ -182,9 +159,7 @@ export default function ClientKYC() {
             </Button>
 
             {upsertMut.isSuccess && (
-              <span className="text-xs text-emerald-700 dark:text-emerald-300">
-                {t("saved") || "Saved"}
-              </span>
+              <span className="text-xs text-emerald-700 dark:text-emerald-300">{t("saved") || "Saved"}</span>
             )}
 
             {upsertMut.isError && (
@@ -202,8 +177,7 @@ export default function ClientKYC() {
         </p>
         <div className="mt-3">
           <Link to={`/clients/${id}/edit`} className="underline text-sm">
-            {t("edit") || "Edit"} →{" "}
-            {t("client_part_d_title") || "Part D: KYC, banking, IDs & risk"}
+            {t("edit") || "Edit"} → {t("client_part_d_title") || "Part D: KYC, banking, IDs & risk"}
           </Link>
         </div>
       </div>
@@ -223,11 +197,7 @@ function Field({
   return (
     <label className="block">
       <span className="block text-sm mb-1">{label}</span>
-      <input
-        name={name}
-        defaultValue={defaultValue}
-        className="w-full border rounded px-3 py-2 bg-transparent"
-      />
+      <input name={name} defaultValue={defaultValue} className="w-full border rounded px-3 py-2 bg-transparent" />
     </label>
   );
 }

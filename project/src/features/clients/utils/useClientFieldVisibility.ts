@@ -29,10 +29,16 @@ export function useClientFieldVisibility() {
   });
 
   const fieldsConfig = query.data?.fields_config;
+  const hasConfig = Boolean(fieldsConfig && Object.keys(fieldsConfig).length);
 
   const getPolicy = React.useCallback(
-    (key: string) => resolveFieldPolicy(fieldsConfig ? fieldsConfig[key] : undefined),
-    [fieldsConfig],
+    (key: string) => {
+      if (hasConfig && fieldsConfig && !(key in fieldsConfig)) {
+        return { enabled: false, required: false };
+      }
+      return resolveFieldPolicy(fieldsConfig ? fieldsConfig[key] : undefined);
+    },
+    [fieldsConfig, hasConfig],
   );
 
   const isOn = React.useCallback((key: string) => getPolicy(key).enabled, [getPolicy]);

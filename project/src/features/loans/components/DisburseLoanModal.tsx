@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 import { Modal } from "../../../components/ui/Modal";
 import { Button } from "../../../components/ui/Button";
-import { DatePicker } from "../../../components/ui/DatePicker";
 import { Input } from "../../../components/ui/Input";
 import type { DisbursePayload } from "../types";
 import { useI18n } from "@/i18n/useI18n";
@@ -14,8 +13,12 @@ interface Props {
 }
 const DisburseLoanModal: React.FC<Props> = ({ open, onClose, onDisburse, loading }) => {
   const { t } = useI18n("common");
-  const [happened_on, setDate] = useState<string>("");
-  const [amount, setAmount] = useState<string>("");
+  const [amount, setAmount] = useState<string>("0.00");
+  const [channel, setChannel] = useState<string>("");
+  const [reference, setReference] = useState<string>("");
+
+  const amt = Number(amount);
+  const canSubmit = Number.isFinite(amt) && amt > 0;
 
   return (
     <Modal
@@ -28,8 +31,8 @@ const DisburseLoanModal: React.FC<Props> = ({ open, onClose, onDisburse, loading
             {t("cancel")}
           </button>
           <Button
-            onClick={() => void onDisburse({ happened_on, amount: amount || undefined })}
-            disabled={loading || !happened_on}
+            onClick={() => void onDisburse({ amount, channel: channel || undefined, reference: reference || undefined })}
+            disabled={loading || !canSubmit}
           >
             {loading ? t("saving") : t("disburse")}
           </Button>
@@ -37,8 +40,26 @@ const DisburseLoanModal: React.FC<Props> = ({ open, onClose, onDisburse, loading
       }
     >
       <div className="space-y-3">
-        <DatePicker label={t("due_date")} value={happened_on} onChange={(e) => setDate(e.target.value)} />
-        <Input label={`${t("principal")} (${t("optional") ?? "optional"})`} value={amount} onChange={(e) => setAmount(e.target.value)} />
+        <Input
+          label={t("amount")}
+          type="number"
+          inputMode="decimal"
+          step="0.01"
+          min="0"
+          value={amount}
+          onChange={(e) => setAmount(e.target.value)}
+          required
+        />
+        <Input
+          label={t("channel") || "Channel"}
+          value={channel}
+          onChange={(e) => setChannel(e.target.value)}
+        />
+        <Input
+          label={t("reference") || "Reference"}
+          value={reference}
+          onChange={(e) => setReference(e.target.value)}
+        />
       </div>
     </Modal>
   );

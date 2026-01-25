@@ -1,13 +1,14 @@
+// clients/forms/ClientRiskStatusForm.tsx
 import React, { useMemo } from "react";
 import { Input } from "../../../components/ui/Input";
 import { Select } from "../../../components/ui/Select";
-import type { ClientCreate, RiskLevel } from "../types";
+import type { ClientCreatePayload, RiskLevel } from "../types";
 import { useI18n } from "@/i18n/useI18n";
-import { useClientFieldVisibility } from "./useClientFieldVisibility";
+import { useClientFieldVisibility } from "../utils/useClientFieldVisibility";
 
 type Props = {
-  value: ClientCreate;
-  onChange(next: ClientCreate): void;
+  value: ClientCreatePayload;
+  onChange(next: ClientCreatePayload): void;
 };
 
 const riskOptionsBase: { value: RiskLevel; label: string }[] = [
@@ -20,7 +21,7 @@ export default function ClientRiskStatusForm({ value, onChange }: Props) {
   const { t } = useI18n("common");
   const { isOn } = useClientFieldVisibility();
 
-  const set = <K extends keyof ClientCreate>(k: K, v: ClientCreate[K]) =>
+  const set = <K extends keyof ClientCreatePayload>(k: K, v: ClientCreatePayload[K]) =>
     onChange({ ...value, [k]: v });
 
   const riskOptions = useMemo(
@@ -33,7 +34,7 @@ export default function ClientRiskStatusForm({ value, onChange }: Props) {
   );
 
   const onToggleBlacklisted = (checked: boolean) => {
-    const next: ClientCreate = { ...value, is_blacklisted: checked };
+    const next: ClientCreatePayload = { ...value, is_blacklisted: checked };
     if (!checked) {
       next.blacklisted_at = null;
       next.blacklisted_reason = "";
@@ -88,11 +89,9 @@ export default function ClientRiskStatusForm({ value, onChange }: Props) {
         {isOn("blacklisted_at") && (
           <Input
             label={t("blacklisted_at") || "Blacklisted at"}
-            type="date"
+            type="datetime-local"
             value={(value.blacklisted_at ?? "") as string}
-            onChange={(e) =>
-              set("blacklisted_at", (e.target.value || null) as string | null)
-            }
+            onChange={(e) => set("blacklisted_at", (e.target.value || null) as string | null)}
             disabled={!value.is_blacklisted}
           />
         )}

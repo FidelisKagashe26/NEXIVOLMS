@@ -20,6 +20,10 @@ const EditLoan: React.FC = () => {
   if (!id) return <div className="text-red-600 text-sm">{t("invalid_id")}</div>;
   if (isLoading || !data) return <div>{t("loading")}</div>;
 
+  const guarantors = Array.isArray(data.guarantorships)
+    ? data.guarantorships.map((g: { guarantor: string }) => g.guarantor)
+    : [];
+
   const initial: LoanCreate = {
     code: data.code,
     branch: data.branch,
@@ -28,8 +32,8 @@ const EditLoan: React.FC = () => {
     product: data.product,
     principal: data.principal,
     term: data.term,
-    start_date: data.start_date,
-    guarantors: []
+    start_date: data.start_date ?? null,
+    guarantors
   };
 
   return (

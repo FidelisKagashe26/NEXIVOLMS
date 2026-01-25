@@ -1,6 +1,7 @@
+// clients/forms/ClientKYCForm.tsx
 import React, { useEffect } from "react";
 import type {
-  ClientKYCUpsert,
+  ClientKYCUpsertPayload,
   KYCProfilePayload,
   GovernmentIDType,
   GovernmentIDTextPayload,
@@ -11,10 +12,9 @@ import { Select } from "../../../components/ui/Select";
 import { useI18n } from "@/i18n/useI18n";
 
 type Props = {
-  value: ClientKYCUpsert;
-  onChange(next: ClientKYCUpsert): void;
+  value: ClientKYCUpsertPayload;
+  onChange(next: ClientKYCUpsertPayload): void;
 
-  /** Backward-compat: ukiweka NIDA, tunaweza ku-seed ID ya kwanza */
   seededNida?: string | null;
 };
 
@@ -54,20 +54,15 @@ export default function ClientKYCForm({ value, onChange, seededNida }: Props) {
     onChange({ ...value, government_ids: next });
   };
 
-  // Optional seed for NIDA
   useEffect(() => {
     if (!seededNida) return;
     if ((value.government_ids ?? []).length) return;
-
     setIDs([{ id_type: "NIDA", id_number: String(seededNida), is_primary: true }]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [seededNida]);
 
   const addID = () => {
-    setIDs([
-      ...ids,
-      { id_type: "NIDA", id_number: "", is_primary: ids.length === 0 },
-    ]);
+    setIDs([...ids, { id_type: "NIDA", id_number: "", is_primary: ids.length === 0 }]);
   };
 
   const updateID = (i: number, patch: Partial<GovernmentIDTextPayload>) => {
@@ -77,31 +72,21 @@ export default function ClientKYCForm({ value, onChange, seededNida }: Props) {
   };
 
   const setPrimary = (i: number, isPrimary: boolean) => {
-    const next = ids.map((g, idx) => ({
-      ...g,
-      is_primary: idx === i ? isPrimary : false,
-    }));
-    if (next.length && !next.some((x) => x.is_primary)) {
-      next[0] = { ...next[0], is_primary: true };
-    }
+    const next = ids.map((g, idx) => ({ ...g, is_primary: idx === i ? isPrimary : false }));
+    if (next.length && !next.some((x) => x.is_primary)) next[0] = { ...next[0], is_primary: true };
     setIDs(next);
   };
 
   const removeID = (i: number) => {
     const next = ids.filter((_, idx) => idx !== i);
-    if (next.length && !next.some((x) => x.is_primary)) {
-      next[0] = { ...next[0], is_primary: true };
-    }
+    if (next.length && !next.some((x) => x.is_primary)) next[0] = { ...next[0], is_primary: true };
     setIDs(next);
   };
 
   return (
     <div className="space-y-6">
-      {/* KYC Profile */}
       <div className="space-y-3">
-        <div className="font-semibold text-sm">
-          {t("kyc_profile") || "KYC Profile"}
-        </div>
+        <div className="font-semibold text-sm">{t("kyc_profile") || "KYC Profile"}</div>
 
         <div className="grid sm:grid-cols-3 gap-4">
           <Input
@@ -135,11 +120,7 @@ export default function ClientKYCForm({ value, onChange, seededNida }: Props) {
           <Select
             label={t("education_level") || "Education level"}
             value={(kyc.education_level as string) ?? ""}
-            onChange={(e) =>
-              setKYC({
-                education_level: (e.target.value || undefined) as KYCProfilePayload["education_level"],
-              })
-            }
+            onChange={(e) => setKYC({ education_level: e.target.value as EducationLevel | "" })}
             options={edu}
           />
         </div>
@@ -150,7 +131,6 @@ export default function ClientKYCForm({ value, onChange, seededNida }: Props) {
           onChange={(e) => setKYC({ occupation: e.target.value })}
         />
 
-        {/* Enhanced KYC fields (if you use them) */}
         <div className="grid sm:grid-cols-2 gap-4">
           <Input
             label={t("source_of_funds") || "Source of funds"}
@@ -159,12 +139,10 @@ export default function ClientKYCForm({ value, onChange, seededNida }: Props) {
           />
           <Input
             label={t("expected_monthly_turnover") || "Expected monthly turnover"}
-            value={
-              kyc.expected_monthly_turnover === null || kyc.expected_monthly_turnover === undefined
-                ? ""
-                : String(kyc.expected_monthly_turnover)
+            value={kyc.expected_monthly_turnover ?? ""}
+            onChange={(e) =>
+              setKYC({ expected_monthly_turnover: e.target.value.trim() ? e.target.value : null })
             }
-            onChange={(e) => setKYC({ expected_monthly_turnover: e.target.value })}
           />
         </div>
 
@@ -185,11 +163,8 @@ export default function ClientKYCForm({ value, onChange, seededNida }: Props) {
         </div>
       </div>
 
-      {/* Government IDs (TEXT ONLY) */}
       <div className="space-y-2">
-        <div className="font-semibold text-sm">
-          {t("government_ids") || "Government IDs"}
-        </div>
+        <div className="font-semibold text-sm">{t("government_ids") || "Government IDs"}</div>
 
         <div className="space-y-3">
           {ids.map((g, i) => (

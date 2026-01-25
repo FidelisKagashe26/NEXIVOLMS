@@ -6,6 +6,7 @@ import type { LoanDTO } from "../types";
 import { Table } from "../../../components/ui/Table";
 import { EmptyState } from "../../../components/ui/EmptyState";
 import HasPermission from "../../../components/guard/HasPermission";
+import { fmt } from "../../../lib/format";
 import { useI18n } from "@/i18n/useI18n";
 
 function cssVar(name: string, fallback: string) {
@@ -124,12 +125,14 @@ const ListLoans: React.FC = () => {
           }
           columns={[
             { key: "code", header: t("code") ?? "Code" },
+            { key: "status", header: t("status") || "Status" },
             { key: "product", header: t("product") },
             { key: "client", header: t("client") },
             { key: "group", header: t("group") },
-            { key: "principal", header: t("principal") },
+            { key: "principal", header: t("principal"), render: (r) => fmt.money(r.principal) },
             { key: "term", header: t("term") },
             { key: "start_date", header: t("start") },
+            { key: "total_due", header: t("total_due"), render: (r) => fmt.money(r.total_due ?? "0") },
             {
               key: "actions",
               header: t("actions"),
